@@ -1,2 +1,99 @@
-# moodle-qtype_sandbox
-Moodle question type: browser-native SQL and Linux terminal sandbox with server-side grading
+# SQL and terminal sandbox for Moodle (`qtype_sandbox`)
+
+[![Moodle Plugin CI](https://github.com/Fliega/moodle-qtype_sandbox/actions/workflows/ci.yml/badge.svg)](https://github.com/Fliega/moodle-qtype_sandbox/actions/workflows/ci.yml)
+![Moodle 4.5 to 5.3+](https://img.shields.io/badge/Moodle-4.5%20to%205.3%2B-f98012)
+![License GPL v3 or later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue)
+
+A question type for hands-on SQL and Linux command line tasks. Students write queries in an SQL editor or work in a
+terminal, both running entirely in their browser. When they submit, the server runs their answer again against the
+visible dataset and against hidden edge-case datasets, and grades the result. No Jobe server, Docker host or external
+service is involved.
+
+> **Status: in development (0.1.0, alpha).** This build contains the database structure, settings, and Moodle XML
+> import and export. The runtimes, grading engine, authoring form and student workbench are being added in the next
+> releases. Do not use it on a production site yet.
+
+## Features
+
+- **Four modes.** Write an SQL query graded on its result table; change data or schema with SQL graded on the final
+  database state; investigate files and logs in a terminal graded on the command output; or repair a system in a
+  terminal graded on the resulting files, permissions and ownership.
+- **Runs in the browser.** SQLite (sql.js, bundled with the plugin) and a virtual filesystem with a POSIX shell
+  emulator: pipes, redirections, `grep`, `awk`, `sed`, `find`, `jq`, `sort`, `uniq`, `cut`, `chmod`, `chown` and more.
+  Works offline and in Safe Exam Browser.
+- **Graded on the server, never in the browser.** SQL runs in an in-memory SQLite database (optionally in a separate
+  PHP process with a hard time limit); shell answers are replayed by a PHP twin of the emulator.
+- **Hidden datasets.** Up to five extra datasets (empty tables, NULLs, ties, missing files) make hardcoded answers fail.
+- **Structural rules.** Require or forbid constructs such as `JOIN`, window functions, `SELECT *` or `rm -rf`, each with
+  its own penalty, and check the SQLite query plan for index use.
+- **Randomised variables.** Values inserted into the question text, seeds and reference solution, so neighbours get
+  different data.
+- **Three grading strategies.** Weighted partial credit, all or nothing, or an automatic suggestion the teacher
+  confirms.
+- **Review diagnostics.** Pass or fail per dataset, expected and actual results side by side, and the model solution.
+
+## Use cases
+
+- Database courses: joins, aggregation, window functions, data cleaning, schema changes and indexes.
+- Linux and DevOps courses: file permissions, configuration repair, shell scripts.
+- Security and incident response: log forensics with `grep`, `awk` and `jq`.
+
+## Requirements
+
+- Moodle 4.5 LTS to 5.3 (also tested against Moodle main).
+- PHP 8.1 or later with the `sqlite3` or `pdo_sqlite` extension for grading SQL questions.
+- Recommended: the path to the PHP CLI set under Site administration > Server > System paths, and `proc_open` allowed,
+  so SQL grading runs in a separate process with a hard time limit.
+
+## Installation
+
+1. Download the latest release zip from the [releases page](https://github.com/Fliega/moodle-qtype_sandbox/releases).
+2. Install it under Site administration > Plugins > Install plugins, or unzip it to `question/type/sandbox`
+   (`public/question/type/sandbox` from Moodle 5.1).
+3. Visit Site administration > Notifications to complete the installation.
+4. Open Site administration > Plugins > Question types > SQL and terminal sandbox and check the readiness list.
+
+To uninstall, use Site administration > Plugins > Plugins overview. All plugin tables, settings and preferences are
+removed. To hide the question type without uninstalling it, disable it under Site administration > Plugins >
+Question types > Manage question types.
+
+## Configuration
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| Default sandbox mode | SQL: write a query | Mode preselected for new questions. |
+| Default grading strategy | Weighted partial credit | Strategy preselected for new questions. |
+| SQL execution isolation | Automatic | Run student SQL in a separate PHP process when the PHP CLI is available. |
+| Time limit per grading run | 5 seconds | Hard limit for one answer across all datasets. |
+| Maximum answer size | 64 KB | Longer answers are not run. |
+| Maximum seed size | 2 MB | Upper limit for each dataset. |
+| Maximum result rows compared | 5000 | Larger results fail the comparison. |
+| Rows shown in the browser | 500 | Size of the student's results grid. |
+
+## Capabilities, privacy and web services
+
+The question type uses the core question capabilities (`moodle/question:add`, `moodle/question:editall` and so on).
+Student answers are stored in the question engine's attempt data, which the core privacy provider covers.
+
+## Known limitations
+
+- The shell is an emulator, not a real Linux system: there are no processes, networking or package managers.
+- SQL dialect is SQLite in the browser and on the server; the two SQLite versions should be close for identical results.
+
+## Roadmap
+
+- Server-side shell replay engine and SQLite runner with process isolation.
+- Grading engine with dataset comparison, structural rules and query plan checks.
+- Authoring form with seed tester, file tree builder and reference state generation.
+- Student workbench: SQL editor with schema explorer, terminal emulator, results grid and history.
+- Backup and restore, privacy provider and review diagnostics.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md). Security problems: see [SECURITY.md](SECURITY.md).
+
+## License
+
+GNU General Public License v3 or later. See [LICENSE](LICENSE).
+
+Copyright 2026 [Fliega](https://github.com/Fliega). Use at your own risk.

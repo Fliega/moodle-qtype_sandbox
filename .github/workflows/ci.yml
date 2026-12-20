@@ -1,0 +1,191 @@
+name: Moodle Plugin CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    types: [opened, synchronize, reopened]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  matrix:
+    name: matrix
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      include: ${{ steps.pick.outputs.include }}
+    steps:
+      - name: Pick test matrix
+        id: pick
+        env:
+          EVENT: ${{ github.event_name }}
+          PRIVATE: ${{ github.event.repository.private }}
+        run: |
+          # Pull requests on private repositories run one fast job to save Actions minutes.
+          # Pushes to main, manual runs and public repositories run the full matrix.
+          # The main branch (next major release) is experimental and never blocks a merge.
+          if [ "$EVENT" = "pull_request" ] && [ "$PRIVATE" = "true" ]; then
+            include='[{"php":"8.3","moodle-branch":"MOODLE_503_STABLE","database":"mariadb"}]'
+          else
+            include='[
+              {"php": "8.1", "moodle-branch": "MOODLE_405_STABLE", "database": "pgsql"},
+              {"php": "8.3", "moodle-branch": "MOODLE_405_STABLE", "database": "mariadb"},
+              {"php": "8.2", "moodle-branch": "MOODLE_500_STABLE", "database": "pgsql"},
+              {"php": "8.3", "moodle-branch": "MOODLE_501_STABLE", "database": "mariadb"},
+              {"php": "8.3", "moodle-branch": "MOODLE_502_STABLE", "database": "pgsql"},
+              {"php": "8.4", "moodle-branch": "MOODLE_503_STABLE", "database": "mariadb"},
+              {"php": "8.4", "moodle-branch": "main", "database": "pgsql", "experimental": true}
+            ]'
+          fi
+          echo "include=$(echo "$include" | jq -c .)" >> "$GITHUB_OUTPUT"
+
+  test:
+    needs: [matrix]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    continue-on-error: ${{ matrix.experimental == true }}
+
+    services:
+      postgres:
+        image: ${{ matrix.database == 'pgsql' && 'postgres:17' || '' }}
+        env:
+          POSTGRES_USER: 'postgres'
+          POSTGRES_HOST_AUTH_METHOD: 'trust'
+        ports:
+          - 5432:5432
+        options: --health-cmd pg_isready --health-interval 10s --health-timeout 5s --health-retries 3
+
+      mariadb:
+        image: ${{ matrix.database == 'mariadb' && 'mariadb:11' || '' }}
+        env:
+          MARIADB_ALLOW_EMPTY_ROOT_PASSWORD: '1'
+          MYSQL_CHARACTER_SET_SERVER: "utf8mb4"
+          MYSQL_COLLATION_SERVER: "utf8mb4_unicode_ci"
+        ports:
+          - 3306:3306
+        options: --health-cmd="healthcheck.sh --connect --innodb_initialized" --health-interval 10s --health-timeout 5s --health-retries 3
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.matrix.outputs.include) }}
+
+    steps:
+      - name: Check out repository code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: plugin
+          persist-credentials: false
+
+      - name: Setup PHP ${{ matrix.php }}
+        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
+        with:
+          php-version: ${{ matrix.php }}
+          ini-values: max_input_vars=5000, opcache.enable_cli=1, opcache.jit=disable
+          coverage: none
+
+      - name: Initialise moodle-plugin-ci
+        run: |
+          composer create-project -n --no-dev --prefer-dist moodlehq/moodle-plugin-ci ci ^4
+          echo $(cd ci/bin; pwd) >> $GITHUB_PATH
+          echo $(cd ci/vendor/bin; pwd) >> $GITHUB_PATH
+          sudo locale-gen en_AU.UTF-8
+          echo "NVM_DIR=$HOME/.nvm" >> $GITHUB_ENV
+
+      - name: Install moodle-plugin-ci
+        # Retries only when cloning Moodle failed, before anything was installed.
+        run: |
+          for attempt in 1 2 3; do
+            if moodle-plugin-ci install --plugin ./plugin --db-host=127.0.0.1; then
+              exit 0
+            fi
+            if [ -f moodle/version.php ]; then
+              exit 1
+            fi
+            echo "Cloning Moodle failed (attempt ${attempt}), retrying in 20 seconds."
+            rm -rf moodle moodledata
+            sleep 20
+          done
+          exit 1
+        env:
+          DB: ${{ matrix.database }}
+          MOODLE_BRANCH: ${{ matrix.moodle-branch }}
+
+      - name: PHP Lint
+        if: ${{ !cancelled() }}
+        run: moodle-plugin-ci phplint
+
+      - name: PHP Mess Detector
+        continue-on-error: true
+        if: ${{ !cancelled() }}
+        run: moodle-plugin-ci phpmd
+
+      - name: Moodle Code Checker
+        if: ${{ !cancelled() }}
+        run: moodle-plugin-ci phpcs --max-warnings 0
+
+      - name: Moodle PHPDoc Checker
+        if: ${{ !cancelled() }}
+        run: moodle-plugin-ci phpdoc --max-warnings 0
+
+      - name: Validating
+        if: ${{ !cancelled() }}
+        run: moodle-plugin-ci validate
+
+      - name: Check upgrade savepoints
+        if: ${{ !cancelled() }}
+        run: moodle-plugin-ci savepoints
+
+      - name: Mustache Lint
+        if: ${{ !cancelled() }}
+        run: moodle-plugin-ci mustache
+
+      - name: Grunt
+        if: ${{ !cancelled() }}
+        run: moodle-plugin-ci grunt --max-lint-warnings 0
+
+      - name: PHPUnit tests
+        if: ${{ !cancelled() }}
+        run: moodle-plugin-ci phpunit --fail-on-warning
+
+      - name: Behat features
+        id: behat
+        if: ${{ !cancelled() }}
+        run: moodle-plugin-ci behat --profile chrome --scss-deprecations
+
+      - name: Upload Behat Faildump
+        if: ${{ failure() && steps.behat.outcome == 'failure' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: Behat Faildump (${{ matrix.moodle-branch }}, ${{ matrix.database }}, PHP ${{ matrix.php }})
+          path: ${{ github.workspace }}/moodledata/behat_dump
+          retention-days: 7
+          if-no-files-found: ignore
+
+      - name: Mark cancelled jobs as failed
+        if: ${{ cancelled() }}
+        run: exit 1
+
+  ci-result:
+    name: ci-result
+    if: always()
+    needs: [matrix, test]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check all jobs
+        env:
+          MATRIX: ${{ needs.matrix.result }}
+          RESULT: ${{ needs.test.result }}
+        run: |
+          if [ "$MATRIX" != "success" ] || [ "$RESULT" != "success" ]; then
+            echo "CI result: matrix=$MATRIX test=$RESULT" >&2
+            exit 1
+          fi

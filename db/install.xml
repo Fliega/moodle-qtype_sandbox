@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<XMLDB PATH="question/type/sandbox/db" VERSION="20261220" COMMENT="XMLDB file for the qtype_sandbox question type"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:noNamespaceSchemaLocation="../../../../lib/xmldb/xmldb.xsd"
+>
+  <TABLES>
+    <TABLE NAME="qtype_sandbox_options" COMMENT="Sandbox mode, grading strategy, reference solution and configuration of each question">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="questionid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Foreign key to question.id"/>
+        <FIELD NAME="sandboxmode" TYPE="char" LENGTH="20" NOTNULL="true" SEQUENCE="false" COMMENT="sql_query, sql_dml, cli_read or cli_mutate"/>
+        <FIELD NAME="gradingmethod" TYPE="char" LENGTH="20" NOTNULL="true" SEQUENCE="false" COMMENT="weighted_partial, all_or_nothing or rubric_hybrid"/>
+        <FIELD NAME="referencesolution" TYPE="text" NOTNULL="true" SEQUENCE="false" COMMENT="Model SQL or shell solution, run on every dataset to produce the expected state"/>
+        <FIELD NAME="variables" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Randomised variable definitions, one per line"/>
+        <FIELD NAME="requirements" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Task checklist shown to students, one item per line"/>
+        <FIELD NAME="comparisonconfig" TYPE="text" NOTNULL="true" SEQUENCE="false" COMMENT="JSON comparison flags (row order, column names, tolerance, stdout mode)"/>
+        <FIELD NAME="uiconfig" TYPE="text" NOTNULL="true" SEQUENCE="false" COMMENT="JSON workbench options (schema tree, file tree, query plan, theme)"/>
+        <FIELD NAME="correctfeedback" TYPE="text" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="correctfeedbackformat" TYPE="int" LENGTH="2" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="partiallycorrectfeedback" TYPE="text" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="partiallycorrectfeedbackformat" TYPE="int" LENGTH="2" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="incorrectfeedback" TYPE="text" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="incorrectfeedbackformat" TYPE="int" LENGTH="2" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="shownumcorrect" TYPE="int" LENGTH="2" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Show the number of passed test datasets in the interactive behaviour"/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="questionid" TYPE="foreign-unique" FIELDS="questionid" REFTABLE="question" REFFIELDS="id"/>
+      </KEYS>
+    </TABLE>
+    <TABLE NAME="qtype_sandbox_datasets" COMMENT="Visible seed and hidden edge-case datasets of a sandbox question">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="questionid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Foreign key to question.id"/>
+        <FIELD NAME="sortorder" TYPE="int" LENGTH="4" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="0 is the visible dataset, 1 to 5 are hidden datasets"/>
+        <FIELD NAME="name" TYPE="char" LENGTH="255" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="ishidden" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="extendsprimary" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="1" SEQUENCE="false" COMMENT="Apply this seed on top of the visible seed instead of replacing it"/>
+        <FIELD NAME="seedpayload" TYPE="text" NOTNULL="true" SEQUENCE="false" COMMENT="SQL seed script or JSON virtual filesystem"/>
+        <FIELD NAME="expectedoutput" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Optional fixed expected output that replaces the reference run"/>
+        <FIELD NAME="assertionsjson" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="JSON list of state assertions (verification queries or filesystem checks)"/>
+        <FIELD NAME="weight" TYPE="number" LENGTH="10" NOTNULL="true" DEFAULT="1.00000" SEQUENCE="false" DECIMALS="5"/>
+        <FIELD NAME="hint" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Feedback shown when this dataset fails"/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="questionid" TYPE="foreign" FIELDS="questionid" REFTABLE="question" REFFIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="questionid_sortorder" UNIQUE="false" FIELDS="questionid, sortorder"/>
+      </INDEXES>
+    </TABLE>
+    <TABLE NAME="qtype_sandbox_rules" COMMENT="Structural and query plan constraints of a sandbox question">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="questionid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Foreign key to question.id"/>
+        <FIELD NAME="sortorder" TYPE="int" LENGTH="4" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="ruletype" TYPE="char" LENGTH="20" NOTNULL="true" SEQUENCE="false" COMMENT="require, forbid, planrequire or planforbid"/>
+        <FIELD NAME="pattern" TYPE="text" NOTNULL="true" SEQUENCE="false" COMMENT="Keyword, phrase or regular expression"/>
+        <FIELD NAME="isregex" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="penalty" TYPE="number" LENGTH="10" NOTNULL="true" DEFAULT="0.00000" SEQUENCE="false" DECIMALS="5" COMMENT="Fraction of the mark deducted when the rule is violated"/>
+        <FIELD NAME="feedback" TYPE="text" NOTNULL="false" SEQUENCE="false"/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="questionid" TYPE="foreign" FIELDS="questionid" REFTABLE="question" REFFIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="questionid_sortorder" UNIQUE="false" FIELDS="questionid, sortorder"/>
+      </INDEXES>
+    </TABLE>
+  </TABLES>
+</XMLDB>

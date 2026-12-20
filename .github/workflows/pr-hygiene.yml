@@ -1,0 +1,118 @@
+name: PR hygiene
+
+on:
+  pull_request_target:
+    types: [opened, edited, reopened, synchronize]
+  issue_comment:
+    types: [created, edited]
+  pull_request_review_comment:
+    types: [created, edited]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.comment.id || github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: false
+
+jobs:
+  clean-pr:
+    name: clean-pr
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      github.event_name == 'pull_request_target' ||
+      github.event_name == 'pull_request_review_comment' ||
+      (github.event_name == 'issue_comment' && github.event.issue.pull_request)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      pull-requests: write
+      issues: write
+    steps:
+      - name: Remove tool attribution lines
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const stripAttribution = (text) => (text || '')
+              .replace(/<!--[\s\S]*?(?:generated|created|session|thread|co-authored)[\s\S]*?-->/gi, '')
+              .replace(/^.*(?:requested by\b.*(?:project thread|https?:\/\/)).*$/gim, '')
+              .replace(/^.*(?:generated|created)\s+(?:with|by)\s+\[?[a-z0-9 _-]+\]?(?:\([^)]*\))?.*$/gim, '')
+              .replace(/^.*https:\/\/[a-z0-9.-]+\.(?:ai|com)\/(?:code|project|chat)\/.*$/gim, '')
+              .replace(/^.*(?:session|thread|co-authored-by)\s*:.*$/gim, '')
+              .replace(/\r\n/g, '\n')
+              .replace(/\n{3,}/g, '\n\n')
+              .replace(/(?:\n\s*(?:-{3,}|\*{3,}|_{3,})\s*)+\s*$/, '')
+              .trim();
+
+            // Returns null when nothing changed, so no API call is made.
+            const clean = (text) => {
+              if (!text) {
+                return null;
+              }
+              const out = stripAttribution(text);
+              return out === text.replace(/\r\n/g, '\n').trim() ? null : out;
+            };
+
+            const { owner, repo } = context.repo;
+            const update = async (label, fn) => {
+              try {
+                await fn();
+                core.info(`Cleaned ${label}.`);
+              } catch (error) {
+                core.warning(`Could not clean ${label}: ${error.message}`);
+              }
+            };
+
+            const cleanPull = async (pull) => {
+              const body = clean(pull.body);
+              if (body !== null) {
+                await update(`pull request #${pull.number}`, () =>
+                  github.rest.pulls.update({ owner, repo, pull_number: pull.number, body }));
+              }
+            };
+
+            const cleanComment = async (comment) => {
+              const body = clean(comment.body);
+              if (body !== null) {
+                await update(`comment ${comment.id}`, () =>
+                  github.rest.issues.updateComment({ owner, repo, comment_id: comment.id, body }));
+              }
+            };
+
+            const cleanReviewComment = async (comment) => {
+              const body = clean(comment.body);
+              if (body !== null) {
+                await update(`review comment ${comment.id}`, () =>
+                  github.rest.pulls.updateReviewComment({ owner, repo, comment_id: comment.id, body }));
+              }
+            };
+
+            switch (context.eventName) {
+              case 'pull_request_target':
+                await cleanPull(context.payload.pull_request);
+                break;
+              case 'issue_comment':
+                await cleanComment(context.payload.comment);
+                break;
+              case 'pull_request_review_comment':
+                await cleanReviewComment(context.payload.comment);
+                break;
+              case 'workflow_dispatch': {
+                const pulls = await github.paginate(github.rest.pulls.list, { owner, repo, state: 'open', per_page: 100 });
+                for (const pull of pulls) {
+                  await cleanPull(pull);
+                  const comments = await github.paginate(github.rest.issues.listComments,
+                    { owner, repo, issue_number: pull.number, per_page: 100 });
+                  for (const comment of comments) {
+                    await cleanComment(comment);
+                  }
+                  const reviewComments = await github.paginate(github.rest.pulls.listReviewComments,
+                    { owner, repo, pull_number: pull.number, per_page: 100 });
+                  for (const comment of reviewComments) {
+                    await cleanReviewComment(comment);
+                  }
+                }
+                break;
+              }
+            }
