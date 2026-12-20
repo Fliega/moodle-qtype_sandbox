@@ -1,0 +1,10 @@
+# Editors and OS files
+.idea/
+.vscode/
+*.swp
+.DS_Store
+Thumbs.db
+
+# Local tooling
+node_modules/
+vendor/
