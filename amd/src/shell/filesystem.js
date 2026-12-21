@@ -193,8 +193,13 @@ export class Filesystem {
             }
             const type = (entry.type ?? 'file') === 'dir' ? 'dir' : 'file';
             const mode = parseMode(entry.mode ?? null, type === 'dir' ? 0o755 : 0o644);
-            const owner = str(entry.owner) ? entry.owner : this.defaultOwner(path);
-            const group = str(entry.group) ? entry.group : owner;
+            // An owner written as user:group, as chown takes it, sets both.
+            const [user, usergroup = ''] = (str(entry.owner) ? entry.owner : '').split(/:(.*)/s);
+            const owner = user !== '' ? user : this.defaultOwner(path);
+            let group = usergroup !== '' ? usergroup : owner;
+            if (str(entry.group)) {
+                group = entry.group;
+            }
             this.forceParents(path);
             const content = type === 'file' ? String(entry.content ?? '') : '';
             this.setNode(path, {type, mode, owner, group, content});

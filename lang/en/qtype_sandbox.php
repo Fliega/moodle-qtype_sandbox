@@ -90,7 +90,7 @@ For terminal modes, a virtual filesystem as JSON:
     {"files": [
       {"path": "/home/student/app.log", "content": "error 1\\nok\\n"},
       {"path": "/etc/app", "type": "dir", "mode": "0750"},
-      {"path": "/etc/app/key", "content": "x", "mode": "0600", "owner": "root"}
+      {"path": "/etc/app/key", "content": "x", "mode": "0600", "owner": "root:adm"}
     ]}
 
 Optional keys next to files: user, groups, home, cwd and hostname. In a hidden dataset, "delete": true removes a path.';

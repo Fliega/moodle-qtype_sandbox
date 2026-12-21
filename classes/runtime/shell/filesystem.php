@@ -131,7 +131,11 @@ final class filesystem {
             $mode = self::parse_mode($entry['mode'] ?? null, $type === 'dir' ? 0755 : 0644);
             $owner = isset($entry['owner']) && is_string($entry['owner']) && $entry['owner'] !== '' ? $entry['owner']
                 : $this->default_owner($path);
-            $group = isset($entry['group']) && is_string($entry['group']) && $entry['group'] !== '' ? $entry['group'] : $owner;
+            // An owner written as user:group, as chown takes it, sets both.
+            [$owner, $ownergroup] = array_pad(explode(':', $owner, 2), 2, '');
+            $owner = $owner !== '' ? $owner : $this->default_owner($path);
+            $ownergroup = $ownergroup !== '' ? $ownergroup : $owner;
+            $group = isset($entry['group']) && is_string($entry['group']) && $entry['group'] !== '' ? $entry['group'] : $ownergroup;
             $this->force_parents($path);
             $content = $type === 'file' ? (string)($entry['content'] ?? '') : '';
             $this->set_node($path, ['type' => $type, 'mode' => $mode, 'owner' => $owner, 'group' => $group,

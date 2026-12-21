@@ -76,6 +76,18 @@ final class shell_filesystem_test extends \basic_testcase {
     }
 
     /**
+     * An owner may be written as user:group; the browser filesystem reads the same fixture in tests/js/shell_seed.mjs.
+     */
+    public function test_seed_owner_and_group(): void {
+        $fixture = json_decode(file_get_contents(__DIR__ . '/fixtures/shell_seed_owners.json'), true, 16, JSON_THROW_ON_ERROR);
+        $fs = filesystem::from_seed($fixture['seed']);
+        foreach ($fixture['expected'] as $path => $expected) {
+            $node = $fs->get($path);
+            $this->assertSame($expected, $node['owner'] . ':' . $node['group'], $path);
+        }
+    }
+
+    /**
      * Files of others follow the owner, group and other permission bits; root may do everything.
      */
     public function test_permissions(): void {

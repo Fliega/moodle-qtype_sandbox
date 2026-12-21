@@ -1,7 +1,7 @@
 /* Workbench, test report and authoring form of the SQL and terminal sandbox question type. */
-.qsb-code,
+pre.qsb-code,
 textarea.qsb-code,
-.mform textarea.qsb-code {
+.mform .qsb-code textarea {
     font-family: SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
     font-size: 0.875em;
     tab-size: 4;
@@ -146,6 +146,13 @@ textarea.qsb-code,
 
 .qsb-editor-area {
     position: relative;
+}
+
+/* Core sizes question textareas by their columns (.que textarea[cols]); the workbench fields fill their area. */
+.qsb-workbench textarea.qsb-code[cols] {
+    display: block;
+    max-width: 100%;
+    width: 100%;
 }
 
 .qsb-editor-area.qsb-highlighted textarea.qsb-code {
