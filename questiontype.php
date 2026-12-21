@@ -53,6 +53,28 @@ class qtype_sandbox extends question_type {
     }
 
     /**
+     * Whether a teacher gives the mark. The quiz shows such questions in its manual grading report.
+     *
+     * @param stdClass $question
+     * @param string $otherquestionsinuse
+     * @return bool
+     */
+    public function is_question_manual_graded($question, $otherquestionsinuse) {
+        $method = $question->options->gradingmethod ?? '';
+        return $method === config::GRADING_RUBRIC_HYBRID;
+    }
+
+    /**
+     * Create a hint that can also show the number of passed datasets.
+     *
+     * @param stdClass $hint
+     * @return question_hint_with_parts
+     */
+    protected function make_hint($hint) {
+        return question_hint_with_parts::load_from_record($hint);
+    }
+
+    /**
      * Remember the mode and grading strategy for the next question this user creates.
      *
      * @param stdClass $fromform

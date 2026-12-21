@@ -170,7 +170,7 @@ final class assertions {
                     $errors[] = get_string('assertionmissingvalue', 'qtype_sandbox', $a);
                     continue;
                 }
-                if ($check === 'matches' && @preg_match('/' . str_replace('/', '\/', $value) . '/u', '') === false) {
+                if ($check === 'matches' && !pattern::is_valid($value)) {
                     $errors[] = get_string('assertionbadregex', 'qtype_sandbox', $a);
                     continue;
                 }

@@ -72,9 +72,8 @@ final class executor {
     public static function run_reference(string $mode, string $solution, array $datasets, array $comparison): array {
         $seeds = array_map(fn(object $dataset): array => [$dataset->seedpayload, $dataset->extendsprimary,
             $dataset->assertions], $datasets);
-        $input = serialize([$mode, $solution, $seeds, $comparison, self::limits(), environment::sqlite_version(),
-            get_config('qtype_sandbox', 'version')]);
-        if (config::is_sql($mode) && preg_match(self::VOLATILE, $input)) {
+        $input = serialize([$mode, $solution, $seeds, $comparison, self::cache_salt()]);
+        if (self::is_volatile($mode, $input)) {
             return self::run($mode, $solution, $datasets, $comparison, false, true);
         }
         $cache = \cache::make('qtype_sandbox', 'referenceresults');
@@ -87,6 +86,26 @@ final class executor {
             }
         }
         return $results;
+    }
+
+    /**
+     * Whether code can give a different result each time it runs. The shell has no clock and no random numbers.
+     *
+     * @param string $mode Sandbox mode.
+     * @param string $code
+     * @return bool
+     */
+    public static function is_volatile(string $mode, string $code): bool {
+        return config::is_sql($mode) && preg_match(self::VOLATILE, $code);
+    }
+
+    /**
+     * Site settings and versions that influence the result of a run, as part of cache keys.
+     *
+     * @return array
+     */
+    public static function cache_salt(): array {
+        return [self::limits(), environment::sqlite_version(), get_config('qtype_sandbox', 'version')];
     }
 
     /**

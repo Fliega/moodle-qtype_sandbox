@@ -10,8 +10,8 @@ visible dataset and against hidden edge-case datasets, and grades the result. No
 service is involved.
 
 > **Status: in development (0.1.0, alpha).** This build contains the database structure, settings, Moodle XML import and
-> export, and the server-side shell and SQL runtimes. The grading engine, authoring form and student workbench are being added in the next
-> releases. Do not use it on a production site yet.
+> export, the server-side shell and SQL runtimes, and the grading engine. The authoring form and student workbench are being
+> added in the next releases. Do not use it on a production site yet.
 
 ## Features
 
@@ -73,22 +73,30 @@ Question types > Manage question types.
 ## Capabilities, privacy and web services
 
 The question type uses the core question capabilities (`moodle/question:add`, `moodle/question:editall` and so on).
-Student answers are stored in the question engine's attempt data, which the core privacy provider covers.
+Student answers are stored in the question engine's attempt data, which the core privacy provider covers. The plugin itself
+stores only the defaults an author last used for new questions, and its privacy provider exports them. It has no web services
+in this build.
+
+## When an answer cannot be graded
+
+If the server cannot run SQL, or a seed or the reference solution of a question fails, the answer is not marked wrong. It
+waits for manual grading, and the event "Sandbox answer could not be graded" in the logs names the reason. Fix the cause and
+regrade the attempts.
 
 ## Known limitations
 
 - The shell is an emulator, not a real Linux system: there are no processes, networking or package managers.
 - SQL answers cannot use `ATTACH`, `VACUUM`, `PRAGMA`, virtual tables, `zeroblob()` or `randomblob()`. Recursive queries
   need the author's permission.
+- Structural rules do not find a command whose name comes from a variable, or commands in script files the student writes.
 - Without a separate PHP process, the time limit is only checked between result rows and statements.
 - SQL dialect is SQLite in the browser and on the server; the two SQLite versions should be close for identical results.
 
 ## Roadmap
 
-- Grading engine with dataset comparison, structural rules and query plan checks.
 - Authoring form with seed tester, file tree builder and reference state generation.
 - Student workbench: SQL editor with schema explorer, terminal emulator, results grid and history.
-- Backup and restore, privacy provider and review diagnostics.
+- Backup and restore, and review diagnostics.
 
 ## Contributing
 

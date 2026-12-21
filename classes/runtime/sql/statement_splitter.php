@@ -92,6 +92,23 @@ final class statement_splitter {
     }
 
     /**
+     * A statement or script with a space in place of each comment.
+     *
+     * @param string $sql
+     * @return string
+     */
+    public static function without_comments(string $sql): string {
+        $text = '';
+        $end = 0;
+        foreach (self::scan($sql) as [, $token, $offset]) {
+            $gap = substr($sql, $end, $offset - $end);
+            $text .= (trim($gap) === '' ? $gap : ' ') . $token;
+            $end = $offset + strlen($token);
+        }
+        return $text;
+    }
+
+    /**
      * The words of a statement after an EXPLAIN or EXPLAIN QUERY PLAN prefix.
      *
      * @param string[] $words Leading words in upper case.

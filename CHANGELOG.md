@@ -4,8 +4,8 @@ All notable changes to the SQL and terminal sandbox question type are listed her
 
 ## 0.1.0
 
-First development build: storage, settings and repository setup. Questions of this type cannot be created or
-attempted yet.
+First development build: storage, settings, server-side runtimes and grading. Questions can be imported from Moodle XML,
+but the authoring form and the student workbench are not part of this build yet.
 
 - Database tables for question options, visible and hidden datasets, and structural rules.
 - Upgrade step that compares existing tables with `install.xml` and keeps the data of tables left behind by an
@@ -22,3 +22,15 @@ attempted yet.
 - SQL runs in a separate PHP process when the PHP CLI path is set, so a query that never ends is stopped after the time
   limit and the datasets finished before it keep their result.
 - Results of reference solutions are cached, unless they depend on the current time or on random values.
+- Grading on the visible and hidden datasets with weights, partial credit for rows, columns, output lines and state
+  changes, tolerance for numbers, and verification queries or filesystem checks.
+- Final states are compared by what changed: an answer that does nothing scores zero, and damage costs marks.
+- Structural rules that read the code instead of searching the text: comments and strings do not count, `rm -rf` also
+  finds `rm -f -r`, and commands behind `sudo`, `xargs`, `find -exec` and `bash -c` are found. Query plan rules work with
+  old and new SQLite versions.
+- Random variables such as `n = 3..5` or `city = Berlin|Wien`, used as `{{name}}` in the question, seeds, solution, checks
+  and rules.
+- Answers that cannot be graded because of a problem of the server or the question wait for manual grading instead of being
+  marked wrong, and are logged with the reason.
+- Grading strategy where the teacher decides, with the automatic result as a suggestion.
+- Privacy provider for the remembered defaults of question authors.
