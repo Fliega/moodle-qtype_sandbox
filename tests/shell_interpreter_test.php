@@ -27,6 +27,13 @@ use qtype_sandbox\runtime\shell\output;
 use qtype_sandbox\runtime\shell\parser;
 use qtype_sandbox\runtime\shell\shell_error;
 
+#[\PHPUnit\Framework\Attributes\CoversClass(interpreter::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(arithmetic::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(parser::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(output::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(expansion_error::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(limit_error::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(shell_error::class)]
 /**
  * Tests for the behaviour of the shell that recorded output does not cover: state, limits, errors and sudo.
  *
@@ -42,13 +49,6 @@ use qtype_sandbox\runtime\shell\shell_error;
  * @covers     \qtype_sandbox\runtime\shell\limit_error
  * @covers     \qtype_sandbox\runtime\shell\shell_error
  */
-#[\PHPUnit\Framework\Attributes\CoversClass(interpreter::class)]
-#[\PHPUnit\Framework\Attributes\CoversClass(arithmetic::class)]
-#[\PHPUnit\Framework\Attributes\CoversClass(parser::class)]
-#[\PHPUnit\Framework\Attributes\CoversClass(output::class)]
-#[\PHPUnit\Framework\Attributes\CoversClass(expansion_error::class)]
-#[\PHPUnit\Framework\Attributes\CoversClass(limit_error::class)]
-#[\PHPUnit\Framework\Attributes\CoversClass(shell_error::class)]
 final class shell_interpreter_test extends \basic_testcase {
     /**
      * Create a shell on a small filesystem.

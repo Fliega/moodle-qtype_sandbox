@@ -47,6 +47,34 @@ use qtype_sandbox\runtime\shell\sort;
 use qtype_sandbox\runtime\shell\text_utilities;
 use qtype_sandbox\runtime\shell\utilities;
 
+#[\PHPUnit\Framework\Attributes\CoversClass(arithmetic::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(awk::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(awk_functions::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(awk_lexer::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(awk_parser::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(awk_reader::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(awk_strnum::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(command::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(diff::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(file_utilities::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(filesystem::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(find::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(format::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(grep::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(input::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(interpreter::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(jq::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(jq_json::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(jq_parser::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(jq_values::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(output::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(parser::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(regex::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(sed::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(sed_parser::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(sort::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(text_utilities::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(utilities::class)]
 /**
  * Compares the emulated shell with output recorded from bash, the GNU tools and jq.
  *
@@ -83,34 +111,6 @@ use qtype_sandbox\runtime\shell\utilities;
  * @covers     \qtype_sandbox\runtime\shell\text_utilities
  * @covers     \qtype_sandbox\runtime\shell\utilities
  */
-#[\PHPUnit\Framework\Attributes\CoversClass(arithmetic::class)]
-#[\PHPUnit\Framework\Attributes\CoversClass(awk::class)]
-#[\PHPUnit\Framework\Attributes\CoversClass(awk_functions::class)]
-#[\PHPUnit\Framework\Attributes\CoversClass(awk_lexer::class)]
-#[\PHPUnit\Framework\Attributes\CoversClass(awk_parser::class)]
-#[\PHPUnit\Framework\Attributes\CoversClass(awk_reader::class)]
-#[\PHPUnit\Framework\Attributes\CoversClass(awk_strnum::class)]
-#[\PHPUnit\Framework\Attributes\CoversClass(command::class)]
-#[\PHPUnit\Framework\Attributes\CoversClass(diff::class)]
-#[\PHPUnit\Framework\Attributes\CoversClass(file_utilities::class)]
-#[\PHPUnit\Framework\Attributes\CoversClass(filesystem::class)]
-#[\PHPUnit\Framework\Attributes\CoversClass(find::class)]
-#[\PHPUnit\Framework\Attributes\CoversClass(format::class)]
-#[\PHPUnit\Framework\Attributes\CoversClass(grep::class)]
-#[\PHPUnit\Framework\Attributes\CoversClass(input::class)]
-#[\PHPUnit\Framework\Attributes\CoversClass(interpreter::class)]
-#[\PHPUnit\Framework\Attributes\CoversClass(jq::class)]
-#[\PHPUnit\Framework\Attributes\CoversClass(jq_json::class)]
-#[\PHPUnit\Framework\Attributes\CoversClass(jq_parser::class)]
-#[\PHPUnit\Framework\Attributes\CoversClass(jq_values::class)]
-#[\PHPUnit\Framework\Attributes\CoversClass(output::class)]
-#[\PHPUnit\Framework\Attributes\CoversClass(parser::class)]
-#[\PHPUnit\Framework\Attributes\CoversClass(regex::class)]
-#[\PHPUnit\Framework\Attributes\CoversClass(sed::class)]
-#[\PHPUnit\Framework\Attributes\CoversClass(sed_parser::class)]
-#[\PHPUnit\Framework\Attributes\CoversClass(sort::class)]
-#[\PHPUnit\Framework\Attributes\CoversClass(text_utilities::class)]
-#[\PHPUnit\Framework\Attributes\CoversClass(utilities::class)]
 final class shell_conformance_test extends \basic_testcase {
     /** @var array Decoded fixture. */
     private static array $fixture = [];

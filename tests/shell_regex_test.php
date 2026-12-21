@@ -21,6 +21,7 @@ namespace qtype_sandbox;
 use qtype_sandbox\runtime\shell\regex;
 use qtype_sandbox\runtime\shell\shell_error;
 
+#[\PHPUnit\Framework\Attributes\CoversClass(regex::class)]
 /**
  * Tests for the translation of POSIX regular expressions.
  *
@@ -30,7 +31,6 @@ use qtype_sandbox\runtime\shell\shell_error;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \qtype_sandbox\runtime\shell\regex
  */
-#[\PHPUnit\Framework\Attributes\CoversClass(regex::class)]
 final class shell_regex_test extends \basic_testcase {
     /**
      * Invalid patterns.

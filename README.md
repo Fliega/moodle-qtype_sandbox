@@ -9,8 +9,8 @@ terminal, both running entirely in their browser. When they submit, the server r
 visible dataset and against hidden edge-case datasets, and grades the result. No Jobe server, Docker host or external
 service is involved.
 
-> **Status: in development (0.1.0, alpha).** This build contains the database structure, settings, and Moodle XML
-> import and export. The runtimes, grading engine, authoring form and student workbench are being added in the next
+> **Status: in development (0.1.0, alpha).** This build contains the database structure, settings, Moodle XML import and
+> export, and the server-side shell and SQL runtimes. The grading engine, authoring form and student workbench are being added in the next
 > releases. Do not use it on a production site yet.
 
 ## Features
@@ -78,11 +78,13 @@ Student answers are stored in the question engine's attempt data, which the core
 ## Known limitations
 
 - The shell is an emulator, not a real Linux system: there are no processes, networking or package managers.
+- SQL answers cannot use `ATTACH`, `VACUUM`, `PRAGMA`, virtual tables, `zeroblob()` or `randomblob()`. Recursive queries
+  need the author's permission.
+- Without a separate PHP process, the time limit is only checked between result rows and statements.
 - SQL dialect is SQLite in the browser and on the server; the two SQLite versions should be close for identical results.
 
 ## Roadmap
 
-- Server-side shell replay engine and SQLite runner with process isolation.
 - Grading engine with dataset comparison, structural rules and query plan checks.
 - Authoring form with seed tester, file tree builder and reference state generation.
 - Student workbench: SQL editor with schema explorer, terminal emulator, results grid and history.

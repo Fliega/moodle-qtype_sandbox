@@ -17,3 +17,8 @@ attempted yet.
   the common text utilities including `find`, `grep`, `sed`, `awk`, `jq` and `diff`. Nothing runs on the server itself,
   and time, memory, output and nesting are limited. Its output is tested against more than 1,600 commands recorded from
   the GNU tools.
+- Server-side SQL runtime for both SQLite extensions of PHP. Each run gets its own in-memory database; statements that
+  reach files, load extensions or change engine settings are refused, and rows, data size and time are limited.
+- SQL runs in a separate PHP process when the PHP CLI path is set, so a query that never ends is stopped after the time
+  limit and the datasets finished before it keep their result.
+- Results of reference solutions are cached, unless they depend on the current time or on random values.

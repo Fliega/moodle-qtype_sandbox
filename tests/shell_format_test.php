@@ -21,6 +21,7 @@ namespace qtype_sandbox;
 use qtype_sandbox\runtime\shell\format;
 use qtype_sandbox\runtime\shell\shell_error;
 
+#[\PHPUnit\Framework\Attributes\CoversClass(format::class)]
 /**
  * Tests for number and printf formatting.
  *
@@ -30,7 +31,6 @@ use qtype_sandbox\runtime\shell\shell_error;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \qtype_sandbox\runtime\shell\format
  */
-#[\PHPUnit\Framework\Attributes\CoversClass(format::class)]
 final class shell_format_test extends \basic_testcase {
     /**
      * Numbers and the text awk prints for them.

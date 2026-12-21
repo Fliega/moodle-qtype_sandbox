@@ -21,6 +21,7 @@ namespace qtype_sandbox;
 use qtype_sandbox\runtime\shell\filesystem;
 use qtype_sandbox\runtime\shell\shell_error;
 
+#[\PHPUnit\Framework\Attributes\CoversClass(filesystem::class)]
 /**
  * Tests for the virtual filesystem.
  *
@@ -30,7 +31,6 @@ use qtype_sandbox\runtime\shell\shell_error;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \qtype_sandbox\runtime\shell\filesystem
  */
-#[\PHPUnit\Framework\Attributes\CoversClass(filesystem::class)]
 final class shell_filesystem_test extends \basic_testcase {
     /**
      * Paths are resolved against the working directory without leaving the root.
