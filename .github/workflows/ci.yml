@@ -155,6 +155,15 @@ jobs:
         if: ${{ !cancelled() }}
         run: moodle-plugin-ci phpunit --fail-on-warning
 
+      - name: Browser engine conformance
+        # The shell emulator and the SQL guard in the browser must give the same results as the PHP code that grades.
+        if: ${{ !cancelled() }}
+        working-directory: plugin
+        run: |
+          node --import ./tests/js/register.mjs tests/js/shell_conformance.mjs
+          node --import ./tests/js/register.mjs tests/js/shell_seed.mjs
+          node --import ./tests/js/register.mjs tests/js/sql_guard.mjs
+
       - name: Behat features
         id: behat
         if: ${{ !cancelled() }}
