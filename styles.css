@@ -1,0 +1,97 @@
+/* Workbench, test report and authoring form of the SQL and terminal sandbox question type. */
+.qsb-code,
+textarea.qsb-code,
+.mform textarea.qsb-code {
+    font-family: SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    font-size: 0.875em;
+    tab-size: 4;
+}
+
+.qsb-workbench > * {
+    margin-bottom: 0.75rem;
+}
+
+.qsb-explorer,
+.qsb-test {
+    border: 1px solid var(--bs-border-color, #8f959e);
+    border-radius: 0.375rem;
+    padding: 0.5rem 0.75rem;
+}
+
+.qsb-explorer {
+    max-height: 24rem;
+    overflow: auto;
+}
+
+.qsb-test {
+    border-left-width: 0.25rem;
+    margin-bottom: 0.5rem;
+}
+
+.qsb-test.qsb-passed {
+    border-left-color: var(--bs-success, #357a32);
+}
+
+.qsb-test.qsb-failed {
+    border-left-color: var(--bs-danger, #ca3120);
+}
+
+.qsb-tag {
+    border: 1px solid currentcolor;
+    border-radius: 0.375rem;
+    display: inline-block;
+    font-size: 0.75em;
+    padding: 0 0.375rem;
+}
+
+.qsb-compare {
+    display: grid;
+    gap: 0.75rem;
+    grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+}
+
+.qsb-result {
+    min-width: 0;
+}
+
+.qsb-scroll {
+    max-height: 20rem;
+    overflow: auto;
+}
+
+.qsb-table {
+    font-size: 0.875em;
+    margin-bottom: 0.25rem;
+    width: auto;
+}
+
+.qsb-table td {
+    white-space: pre-wrap;
+}
+
+.qsb-table .qsb-null {
+    font-style: italic;
+    opacity: 0.75;
+}
+
+.qsb-table .qsb-number {
+    text-align: right;
+}
+
+.qsb-output {
+    border: 1px solid var(--bs-border-color, #8f959e);
+    border-radius: 0.375rem;
+    margin-bottom: 0.25rem;
+    max-height: 20rem;
+    overflow: auto;
+    padding: 0.5rem;
+}
+
+.qsb-line {
+    display: block;
+}
+
+.qsb-table .qsb-marked td,
+.qsb-line.qsb-marked {
+    background-color: rgba(202, 49, 32, 0.18);
+}

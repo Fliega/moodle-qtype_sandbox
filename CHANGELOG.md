@@ -4,8 +4,8 @@ All notable changes to the SQL and terminal sandbox question type are listed her
 
 ## 0.1.0
 
-First development build: storage, settings, server-side runtimes and grading. Questions can be imported from Moodle XML,
-but the authoring form and the student workbench are not part of this build yet.
+First development build: storage, settings, server-side runtimes, grading, authoring and review. Students answer in a
+plain text field; the browser workbench is not part of this build yet.
 
 - Database tables for question options, visible and hidden datasets, and structural rules.
 - Upgrade step that compares existing tables with `install.xml` and keeps the data of tables left behind by an
@@ -34,3 +34,14 @@ but the authoring form and the student workbench are not part of this build yet.
   marked wrong, and are logged with the reason.
 - Grading strategy where the teacher decides, with the automatic result as a suggestion.
 - Privacy provider for the remembered defaults of question authors.
+- Authoring form with sections for the task, datasets, grading, structural rules and what students see. On saving, the
+  seeds and the reference solution run for up to three variants, the solution must get full marks, and each problem is
+  shown at the field that causes it. A server without SQL support never blocks saving.
+- "Test seeds and reference solution" button that shows the result of the reference solution, the tables and files of
+  each seed, and fills empty expected results.
+- Review report per dataset with passed checks, differences to the expected result, violated rules and penalties. Hidden
+  datasets show students only their name, result and hint unless the author reveals them, and expected values appear
+  only when the right answer is shown.
+- Suggested mark and full report for teachers when the teacher grades.
+- Web service `qtype_sandbox_run_reference` for the authoring form.
+- Backup and restore of question options, datasets and rules, including duplicate detection on restore.

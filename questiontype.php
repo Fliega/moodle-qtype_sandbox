@@ -159,8 +159,32 @@ class qtype_sandbox extends question_type {
             $options = self::default_options((int)$question->id);
             $options->id = $DB->insert_record('qtype_sandbox_options', $options);
         }
-        $mode = in_array($question->sandboxmode ?? '', config::MODES, true) ? $question->sandboxmode : config::MODE_SQL_QUERY;
-        $options->sandboxmode = $mode;
+        $this->fill_options($options, $question);
+        $options = $this->save_combined_feedback_helper($options, $question, $context, true);
+        $DB->update_record('qtype_sandbox_options', $options);
+
+        $DB->delete_records('qtype_sandbox_datasets', ['questionid' => $question->id]);
+        $DB->insert_records('qtype_sandbox_datasets', array_values($this->datasets_from_form($question, $options->sandboxmode)));
+
+        $DB->delete_records('qtype_sandbox_rules', ['questionid' => $question->id]);
+        $DB->insert_records('qtype_sandbox_rules', array_values($this->rules_from_form($question)));
+
+        $this->save_hints($question, true);
+
+        $transaction->allow_commit();
+        return true;
+    }
+
+    /**
+     * Copy the settings from form or import data into an options record.
+     *
+     * @param stdClass $options
+     * @param stdClass $question
+     * @return void
+     */
+    private function fill_options(stdClass $options, stdClass $question): void {
+        $options->sandboxmode = in_array($question->sandboxmode ?? '', config::MODES, true)
+            ? $question->sandboxmode : config::MODE_SQL_QUERY;
         $options->gradingmethod = in_array($question->gradingmethod ?? '', config::GRADING_METHODS, true)
             ? $question->gradingmethod : config::GRADING_WEIGHTED;
         foreach (self::OPTION_TEXT_FIELDS as $field) {
@@ -169,19 +193,28 @@ class qtype_sandbox extends question_type {
         }
         $options->comparisonconfig = config::encode(config::comparison_from_object($question));
         $options->uiconfig = config::encode(config::ui_from_object($question));
-        $options = $this->save_combined_feedback_helper($options, $question, $context, true);
-        $DB->update_record('qtype_sandbox_options', $options);
+    }
 
-        $DB->delete_records('qtype_sandbox_datasets', ['questionid' => $question->id]);
-        $DB->insert_records('qtype_sandbox_datasets', $this->datasets_from_form($question, $mode));
-
-        $DB->delete_records('qtype_sandbox_rules', ['questionid' => $question->id]);
-        $DB->insert_records('qtype_sandbox_rules', $this->rules_from_form($question));
-
-        $this->save_hints($question, true);
-
-        $transaction->allow_commit();
-        return true;
+    /**
+     * Build a question from form data without saving it, to try it out while it is being written.
+     *
+     * The datasets and rules keep the numbers they have in the form.
+     *
+     * @param stdClass $form
+     * @return qtype_sandbox_question
+     */
+    public function question_from_form(stdClass $form): qtype_sandbox_question {
+        question_bank::load_question_definition_classes($this->name());
+        $options = self::default_options(0);
+        $this->fill_options($options, $form);
+        $form = clone($form);
+        $form->id = 0;
+        $options->datasets = $this->datasets_from_form($form, $options->sandboxmode);
+        $options->rules = $this->rules_from_form($form);
+        $question = new qtype_sandbox_question();
+        $question->qtype = $this;
+        $this->fill_question($question, $options);
+        return $question;
     }
 
     /**
@@ -191,7 +224,7 @@ class qtype_sandbox extends question_type {
      *
      * @param stdClass $question
      * @param string $mode
-     * @return stdClass[]
+     * @return stdClass[] Records by number of the dataset in the form.
      */
     private function datasets_from_form(stdClass $question, string $mode): array {
         $records = [];
@@ -208,7 +241,7 @@ class qtype_sandbox extends question_type {
             }
             [$parsed] = assertions::parse($mode, $assertiontext);
             $weight = $question->datasetweight[$i] ?? 1;
-            $records[] = (object)[
+            $records[$i] = (object)[
                 'questionid' => $question->id,
                 'sortorder' => $sortorder,
                 'name' => core_text::substr($name !== '' ? $name : get_string($i === 0 ? 'datasetvisibledefault'
@@ -230,7 +263,7 @@ class qtype_sandbox extends question_type {
      * Build rule records from the repeated form fields.
      *
      * @param stdClass $question
-     * @return stdClass[]
+     * @return stdClass[] Records by number of the rule in the form.
      */
     private function rules_from_form(stdClass $question): array {
         $records = [];
@@ -243,7 +276,7 @@ class qtype_sandbox extends question_type {
                 continue;
             }
             $penalty = $question->rulepenalty[$i] ?? 0;
-            $records[] = (object)[
+            $records[$i] = (object)[
                 'questionid' => $question->id,
                 'sortorder' => $sortorder++,
                 'ruletype' => $type,
@@ -275,7 +308,21 @@ class qtype_sandbox extends question_type {
      */
     protected function initialise_question_instance(question_definition $question, $questiondata) {
         parent::initialise_question_instance($question, $questiondata);
-        $options = $questiondata->options;
+        $options = clone($questiondata->options);
+        $options->datasets = array_values($options->datasets);
+        $options->rules = array_values($options->rules);
+        $this->fill_question($question, $options);
+        $this->initialise_combined_feedback($question, $questiondata, true);
+    }
+
+    /**
+     * Copy options, datasets and rules into a question instance.
+     *
+     * @param question_definition $question
+     * @param stdClass $options
+     * @return void
+     */
+    private function fill_question(question_definition $question, stdClass $options): void {
         $question->sandboxmode = $options->sandboxmode;
         $question->gradingmethod = $options->gradingmethod;
         $question->referencesolution = (string)$options->referencesolution;
@@ -284,9 +331,9 @@ class qtype_sandbox extends question_type {
         $question->comparison = config::comparison($options->comparisonconfig);
         $question->ui = config::ui($options->uiconfig);
         $question->datasets = [];
-        foreach ($options->datasets as $dataset) {
-            $question->datasets[] = (object)[
-                'id' => (int)$dataset->id,
+        foreach ($options->datasets as $key => $dataset) {
+            $question->datasets[$key] = (object)[
+                'id' => (int)($dataset->id ?? 0),
                 'name' => $dataset->name,
                 'ishidden' => (bool)$dataset->ishidden,
                 'extendsprimary' => (bool)$dataset->extendsprimary,
@@ -298,8 +345,8 @@ class qtype_sandbox extends question_type {
             ];
         }
         $question->rules = [];
-        foreach ($options->rules as $rule) {
-            $question->rules[] = (object)[
+        foreach ($options->rules as $key => $rule) {
+            $question->rules[$key] = (object)[
                 'ruletype' => $rule->ruletype,
                 'pattern' => (string)$rule->pattern,
                 'isregex' => (bool)$rule->isregex,
@@ -307,7 +354,6 @@ class qtype_sandbox extends question_type {
                 'feedback' => (string)($rule->feedback ?? ''),
             ];
         }
-        $this->initialise_combined_feedback($question, $questiondata, true);
     }
 
     /**

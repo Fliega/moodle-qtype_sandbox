@@ -10,8 +10,8 @@ visible dataset and against hidden edge-case datasets, and grades the result. No
 service is involved.
 
 > **Status: in development (0.1.0, alpha).** This build contains the database structure, settings, Moodle XML import and
-> export, the server-side shell and SQL runtimes, and the grading engine. The authoring form and student workbench are being
-> added in the next releases. Do not use it on a production site yet.
+> export, the server-side shell and SQL runtimes, the grading engine, the authoring form, review reports, and backup and
+> restore. Students answer in a plain text field until the browser workbench is added. Do not use it on a production site yet.
 
 ## Features
 
@@ -74,8 +74,11 @@ Question types > Manage question types.
 
 The question type uses the core question capabilities (`moodle/question:add`, `moodle/question:editall` and so on).
 Student answers are stored in the question engine's attempt data, which the core privacy provider covers. The plugin itself
-stores only the defaults an author last used for new questions, and its privacy provider exports them. It has no web services
-in this build.
+stores only the defaults an author last used for new questions, and its privacy provider exports them.
+
+One web service, `qtype_sandbox_run_reference`, runs the seeds and the reference solution of a question that is being
+edited and returns the problems found and the result tables. It needs `moodle/question:add`, `moodle/question:editmine` or
+`moodle/question:editall` in the given context and is available through AJAX only.
 
 ## When an answer cannot be graded
 
@@ -94,9 +97,9 @@ regrade the attempts.
 
 ## Roadmap
 
-- Authoring form with seed tester, file tree builder and reference state generation.
 - Student workbench: SQL editor with schema explorer, terminal emulator, results grid and history.
-- Backup and restore, and review diagnostics.
+- Live seed tester and file tree builder in the authoring form.
+- Behat scenarios, accessibility review and screenshots.
 
 ## Contributing
 

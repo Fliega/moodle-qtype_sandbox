@@ -37,7 +37,8 @@ final class grading_result {
      *
      * @param float|null $fraction Null when the answer could not be graded.
      * @param array $datasets One entry per dataset: name, hidden, weight, score, passed, hint, run (null or the failed run
-     *     for executor::describe()), issues (list of ['key' => string, 'a' => array|string|null]), expected and actual.
+     *     for executor::describe()), issues (list of ['key' => string, 'a' => array|string|null], for
+     *     checks also 'public' with the same keys and without the expected value), expected and actual.
      * @param array $rules One entry per rule: ruletype, pattern, penalty, violated, feedback.
      * @param string $problem Why the answer could not be graded: server, reference, seed or expected; empty otherwise.
      * @param array|null $problemrun The failed run behind the problem, if there is one.
@@ -121,11 +122,13 @@ final class grading_result {
      * Explain what is wrong with a dataset.
      *
      * @param array $dataset Element of $datasets.
+     * @param bool $full Whether the reader may see the values that checks expect.
      * @return string[] Plain texts.
      */
-    public static function describe_dataset(array $dataset): array {
+    public static function describe_dataset(array $dataset, bool $full = true): array {
         $texts = $dataset['run'] ? [executor::describe($dataset['run'])] : [];
         foreach ($dataset['issues'] as $issue) {
+            $issue = $full ? $issue : ($issue['public'] ?? $issue);
             $a = is_array($issue['a']) ? (object)$issue['a'] : $issue['a'];
             $texts[] = get_string('issue' . $issue['key'], 'qtype_sandbox', $a);
         }

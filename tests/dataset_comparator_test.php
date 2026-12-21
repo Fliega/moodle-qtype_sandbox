@@ -264,7 +264,8 @@ final class dataset_comparator_test extends \advanced_testcase {
         $this->assertTrue($result['passed']);
         $result = $this->compare(config::MODE_SQL_DML, $seed, $solution, 'SELECT 1', [], $checks);
         $this->assertSame(0.5, $result['score']);
-        $this->assertSame([['key' => 'check', 'a' => 'Sum is right']], $result['issues']);
+        $check = ['key' => 'check', 'a' => 'Sum is right'];
+        $this->assertSame([$check + ['public' => $check]], $result['issues']);
         $result = $this->compare(config::MODE_SQL_DML, $seed, $solution, 'DROP TABLE t', [], $checks);
         $this->assertSame(0.0, $result['score']);
         $this->assertSame('SELECT count(*) FROM t', $result['issues'][1]['a']);

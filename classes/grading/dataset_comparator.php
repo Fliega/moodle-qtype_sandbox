@@ -83,7 +83,8 @@ final class dataset_comparator {
                 : $this->check_file($assertion, $expected['state'] ?? [], $actual['state'] ?? []);
             $scores[] = $passed ? 1.0 : 0.0;
             if (!$passed) {
-                $issues[] = ['key' => 'check', 'a' => self::describe_assertion($assertion)];
+                $issues[] = ['key' => 'check', 'a' => self::describe_assertion($assertion),
+                    'public' => self::outline_assertion($assertion, $i + 1)];
             }
         }
         $passed = !$issues && min($scores) >= 1.0;
@@ -250,6 +251,21 @@ final class dataset_comparator {
      */
     private static function describe_assertion(array $assertion): string {
         return ($assertion['label'] ?? '') !== '' ? $assertion['label'] : rtrim(assertions::format(json_encode([$assertion])), ';');
+    }
+
+    /**
+     * Issue for a failed assertion that does not give away what it expects.
+     *
+     * @param array $assertion
+     * @param int $number Number of the assertion in its dataset.
+     * @return array key and a
+     */
+    private static function outline_assertion(array $assertion, int $number): array {
+        if (($assertion['label'] ?? '') !== '') {
+            return ['key' => 'check', 'a' => $assertion['label']];
+        }
+        return $assertion['type'] === 'query' ? ['key' => 'checkquery', 'a' => (string)$number]
+            : ['key' => 'check', 'a' => $assertion['type'] . ' ' . $assertion['path']];
     }
 
     /**

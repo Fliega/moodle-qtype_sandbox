@@ -228,7 +228,10 @@ final class sandbox_grader_test extends \advanced_testcase {
         ], config::comparison_defaults(), []);
         $result = $grader->grade('UPDATE t SET a = 2 WHERE a = 1');
         $this->assertSame(0.5, $result->fraction);
-        $this->assertSame([['key' => 'check', 'a' => 'Sum']], $result->datasets[1]['issues']);
+        $this->assertSame(
+            [['key' => 'check', 'a' => 'Sum', 'public' => ['key' => 'check', 'a' => 'Sum']]],
+            $result->datasets[1]['issues']
+        );
     }
 
     /**
