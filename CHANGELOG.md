@@ -2,6 +2,28 @@
 
 All notable changes to the SQL and terminal sandbox question type are listed here.
 
+## 1.0.0-beta
+
+First beta: the browser workbench, end-to-end tests and documentation.
+
+- Student workbench. SQL questions get an editor with syntax highlighting, a table explorer with columns, keys and
+  the first rows, a results grid, the query plan, a history of earlier queries and a reset to the dataset. Terminal
+  questions get a terminal with history, tab completion, `Ctrl+C` and `Ctrl+L`, a file list with permissions and
+  owners, "Run answer" and "Add last command to answer".
+- SQL runs in a web worker on the bundled sql.js 1.17.0 and is stopped and reset after the time limit. It refuses the
+  same statements as the server. The terminal is a JavaScript twin of the server's shell emulator.
+- Light and dark colours follow the site's colour mode, or the author can fix one per question.
+- Authoring form: "Test seeds and reference solution" runs on the server without reloading the form, CSV files can be
+  imported as SQL tables, and files can be added to a terminal seed with a small form.
+- Owners in terminal seeds may be written as `user:group`, as for `chown`.
+- Fixed: the browser refused every SQL statement as a syntax error, and SQL errors left the workbench at "Running...".
+- Fixed: the code editor and answer fields of the workbench did not use the full width of the question.
+- Fixed: field labels in the authoring form were shown in a monospace font.
+- Behat scenarios for creating, editing, previewing, grading, exporting and importing questions, with and without
+  JavaScript.
+- The JavaScript shell and SQL guard are checked in CI against the same cases as the PHP code.
+- Screenshots and documentation of the workbench.
+
 ## 0.1.0
 
 First development build: storage, settings, server-side runtimes, grading, authoring and review. Students answer in a

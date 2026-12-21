@@ -9,9 +9,10 @@ terminal, both running entirely in their browser. When they submit, the server r
 visible dataset and against hidden edge-case datasets, and grades the result. No Jobe server, Docker host or external
 service is involved.
 
-> **Status: in development (0.1.0, alpha).** This build contains the database structure, settings, Moodle XML import and
-> export, the server-side shell and SQL runtimes, the grading engine, the authoring form, review reports, and backup and
-> restore. Students answer in a plain text field until the browser workbench is added. Do not use it on a production site yet.
+> **Status: beta (1.0.0-beta).** All features are complete and tested on Moodle 4.5 and 5.3. Try it on a test site or
+> in a low-stakes quiz before using it in exams.
+
+![SQL workbench with table explorer, highlighted query and results](docs/screenshots/sql-workbench.png)
 
 ## Features
 
@@ -31,6 +32,26 @@ service is involved.
 - **Three grading strategies.** Weighted partial credit, all or nothing, or an automatic suggestion the teacher
   confirms.
 - **Review diagnostics.** Pass or fail per dataset, expected and actual results side by side, and the model solution.
+
+## Screenshots
+
+| Terminal question | Review with test results |
+| --- | --- |
+| ![Terminal with file list and command output](docs/screenshots/terminal.png) | ![Review showing passed datasets and the model solution](docs/screenshots/review.png) |
+| **Dark colour mode** | **Testing seeds while authoring** |
+| ![SQL workbench in dark mode](docs/screenshots/sql-workbench-dark.png) | ![Authoring form with the results of the reference solution](docs/screenshots/authoring.png) |
+
+## The workbench
+
+- **SQL:** type in the editor and press Run or `Ctrl+Enter` (`Cmd+Enter` on a Mac). Selected text runs on its own.
+  Query plan shows how SQLite runs the query, Reset restores the dataset and History brings back earlier queries.
+  The table list next to the editor shows columns, keys and the first rows.
+- **Terminal:** commands run in a virtual filesystem; arrow keys browse the history, `Tab` completes paths, `Ctrl+C`
+  clears the line and `Ctrl+L` the screen. Run answer runs the whole answer from a fresh filesystem, and Add last command
+  to answer copies the latest command into the answer field.
+- Everything in the workbench is a convenience for the student: what counts is the answer field, which the server runs
+  again on every dataset when the attempt is submitted. Without JavaScript the answer field still works.
+- Press `Escape` in the editor before `Tab` to move on to the next field with the keyboard.
 
 ## Use cases
 
@@ -97,9 +118,19 @@ regrade the attempts.
 
 ## Roadmap
 
-- Student workbench: SQL editor with schema explorer, terminal emulator, results grid and history.
-- Live seed tester and file tree builder in the authoring form.
-- Behat scenarios, accessibility review and screenshots.
+- Statistics per dataset and rule across all attempts of a quiz.
+- More shell utilities and a step-by-step replay of a student's terminal session for teachers.
+- Moodle App support.
+
+## Development
+
+- PHPUnit and Behat run with `moodle-plugin-ci`. The browser engines are checked with Node.js 20 or later:
+
+  ```bash
+  node --import ./tests/js/register.mjs tests/js/shell_conformance.mjs
+  node --import ./tests/js/register.mjs tests/js/shell_seed.mjs
+  node --import ./tests/js/register.mjs tests/js/sql_guard.mjs
+  ```
 
 ## Contributing
 
