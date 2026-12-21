@@ -46,8 +46,12 @@ class qtype_sandbox_renderer extends qtype_with_combined_feedback_renderer {
             (string)$qa->get_last_qt_var('answer', ''),
             (bool)$options->readonly
         );
+        $context = $workbench->export_for_template($this);
         $output = html_writer::div($question->format_questiontext($qa), 'qtext');
-        $output .= $this->render_from_template('qtype_sandbox/workbench', $workbench->export_for_template($this));
+        $output .= $this->render_from_template('qtype_sandbox/workbench', $context);
+        if (!$options->readonly) {
+            $this->page->requires->js_call_amd('qtype_sandbox/student_sandbox', 'init', [$context['id']]);
+        }
         if ($qa->get_state() == question_state::$invalid) {
             $error = $question->get_validation_error($qa->get_last_qt_data());
             $output .= html_writer::nonempty_tag('div', $error, ['class' => 'validationerror']);

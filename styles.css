@@ -95,3 +95,167 @@ textarea.qsb-code,
 .qsb-line.qsb-marked {
     background-color: rgba(202, 49, 32, 0.18);
 }
+
+/* Browser sandbox: toolbar, results, terminal and editor. Colours follow Bootstrap tokens, so the site theme and dark mode apply. */
+.qsb-workbench {
+    --qsb-surface: var(--bs-body-bg);
+    --qsb-text: var(--bs-body-color);
+
+    --qsb-term-bg: #1d2125;
+    --qsb-term-text: #e6e6e6;
+    --qsb-term-accent: #7cc576;
+    --qsb-hl-keyword: #0b5394;
+    --qsb-hl-string: #2a7a2a;
+    --qsb-hl-number: #9c4a00;
+    --qsb-hl-comment: #6a737b;
+    --qsb-hl-name: #7b2d8e;
+}
+
+.qsb-workbench[data-qsb-theme="dark"],
+[data-bs-theme="dark"] .qsb-workbench[data-qsb-theme="auto"] {
+    --qsb-hl-keyword: #8ab4f8;
+    --qsb-hl-string: #9ad27a;
+    --qsb-hl-number: #f2b36d;
+    --qsb-hl-comment: #9aa0a6;
+    --qsb-hl-name: #d7a6f0;
+}
+
+.qsb-workbench[data-qsb-theme="dark"] {
+    --qsb-surface: #1d2125;
+    --qsb-text: #e6e6e6;
+}
+
+.qsb-workbench[data-qsb-theme="light"] {
+    --qsb-term-bg: #f8f9fa;
+    --qsb-term-text: #1d2125;
+    --qsb-term-accent: #357a32;
+}
+
+.qsb-workbench[data-qsb-theme="dark"] .qsb-code,
+.qsb-workbench[data-qsb-theme="dark"] .qsb-highlight {
+    background-color: var(--qsb-surface);
+    color: var(--qsb-text);
+}
+
+.qsb-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.375rem;
+    margin-bottom: 0.5rem;
+}
+
+.qsb-editor-area {
+    position: relative;
+}
+
+.qsb-editor-area.qsb-highlighted textarea.qsb-code {
+    background: transparent;
+    caret-color: var(--qsb-text);
+    color: transparent;
+    position: relative;
+    resize: vertical;
+    z-index: 1;
+}
+
+.qsb-highlight {
+    inset: 0;
+    margin: 0;
+    overflow: hidden;
+    pointer-events: none;
+    position: absolute;
+    white-space: pre-wrap;
+    word-wrap: break-word;
+}
+
+.qsb-hl-keyword {
+    color: var(--qsb-hl-keyword);
+    font-weight: 600;
+}
+
+.qsb-hl-string {
+    color: var(--qsb-hl-string);
+}
+
+.qsb-hl-number {
+    color: var(--qsb-hl-number);
+}
+
+.qsb-hl-comment {
+    color: var(--qsb-hl-comment);
+    font-style: italic;
+}
+
+.qsb-hl-name {
+    color: var(--qsb-hl-name);
+}
+
+.qsb-terminal {
+    background-color: var(--qsb-term-bg);
+    border-radius: 0.375rem;
+    color: var(--qsb-term-text);
+    cursor: text;
+    font-family: SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    font-size: 0.875em;
+    padding: 0.5rem 0.75rem;
+}
+
+.qsb-terminal-output {
+    max-height: 22rem;
+    overflow: auto;
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+
+.qsb-terminal-echo {
+    opacity: 0.85;
+}
+
+.qsb-terminal-line {
+    align-items: baseline;
+    display: flex;
+}
+
+.qsb-terminal-prompt {
+    color: var(--qsb-term-accent);
+    white-space: pre;
+}
+
+.qsb-terminal-input {
+    background: transparent;
+    border: 0;
+    color: inherit;
+    flex: 1 1 auto;
+    font: inherit;
+    min-width: 0;
+    outline: none;
+    padding: 0;
+}
+
+.qsb-terminal:focus-within {
+    box-shadow: 0 0 0 0.2rem rgba(13, 110, 253, 0.5);
+}
+
+.qsb-results:empty {
+    display: none;
+}
+
+.qsb-history-list pre {
+    margin-bottom: 0.25rem;
+    max-height: 6rem;
+    overflow: auto;
+}
+
+.qsb-schema-table summary {
+    cursor: pointer;
+    font-weight: 600;
+}
+
+.qsb-files {
+    font-size: 0.8em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .qsb-terminal-output {
+        scroll-behavior: auto;
+    }
+}

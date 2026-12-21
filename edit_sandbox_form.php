@@ -53,6 +53,8 @@ class qtype_sandbox_edit_form extends question_edit_form {
 
     #[\Override]
     protected function definition_inner($mform) {
+        global $PAGE;
+
         $this->add_task_fields($mform);
         $this->add_dataset_fields($mform);
         $this->add_grading_fields($mform);
@@ -60,6 +62,7 @@ class qtype_sandbox_edit_form extends question_edit_form {
         $this->add_workbench_fields($mform);
         $this->add_combined_feedback_fields(true);
         $this->add_interactive_settings(false, true);
+        $PAGE->requires->js_call_amd('qtype_sandbox/author_sandbox', 'init', [$this->context->id]);
     }
 
     /**

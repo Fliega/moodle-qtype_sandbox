@@ -21,7 +21,7 @@ namespace qtype_sandbox\runtime\shell;
 /**
  * POSIX regular expressions (BRE and ERE) translated into a pattern both PCRE and JavaScript understand.
  *
- * The browser emulator (amd/src/shell_regex.js) uses the same translation rules, so a pattern matches the
+ * The browser emulator (amd/src/shell/regex.js) uses the same translation rules, so a pattern matches the
  * same lines in the student's terminal and in the server-side replay. Only constructs that behave the same
  * in PCRE with the u modifier and in JavaScript with the u flag are emitted.
  *

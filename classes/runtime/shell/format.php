@@ -22,7 +22,7 @@ namespace qtype_sandbox\runtime\shell;
  * C-style number and printf formatting shared by printf, awk and the comparators.
  *
  * PHP's own %e and %g output differs from C ("1.0e+20" instead of "1e+20"), so the conversions are built
- * here from correctly rounded %F and %e digits. amd/src/shell_format.js produces identical output.
+ * here from correctly rounded %F and %e digits. amd/src/shell/format.js produces identical output.
  *
  * @package    qtype_sandbox
  * @copyright  2026 Fliega {@link https://github.com/Fliega}

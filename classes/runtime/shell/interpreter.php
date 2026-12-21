@@ -22,7 +22,7 @@ namespace qtype_sandbox\runtime\shell;
  * Executes parsed shell scripts against a virtual filesystem.
  *
  * Execution is deterministic and bounded: every command counts against a step budget, output is capped
- * and a wall-clock deadline stops runaway loops. amd/src/shell.js mirrors this class line by line.
+ * and a wall-clock deadline stops runaway loops. amd/src/shell/interpreter.js mirrors this class line by line.
  *
  * @package    qtype_sandbox
  * @copyright  2026 Fliega {@link https://github.com/Fliega}

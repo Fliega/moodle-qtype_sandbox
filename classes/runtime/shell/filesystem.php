@@ -22,7 +22,7 @@ namespace qtype_sandbox\runtime\shell;
  * In-memory virtual filesystem with POSIX-like permissions.
  *
  * Nodes are kept in a flat map keyed by absolute path. The structure, the permission rules and the
- * error messages match amd/src/vfs.js exactly, because the server replays student commands against
+ * error messages match amd/src/shell/filesystem.js exactly, because the server replays student commands against
  * this class to grade what the student saw in the browser.
  *
  * @package    qtype_sandbox
