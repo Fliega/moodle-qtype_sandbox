@@ -48,7 +48,7 @@ export class EngineError extends Error {
 /**
  * The browser SQL engine of one workbench.
  */
-export default class SqlEngine {
+export class SqlEngine {
     /**
      * Create an engine.
      *

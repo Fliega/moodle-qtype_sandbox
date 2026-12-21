@@ -1,0 +1,410 @@
+{
+  "comment": "Statements, leading words and guard verdicts that the PHP and JavaScript SQL guards must agree on. Guards: q read-only answer, d answer that may change data, r read-only answer with recursion, s seed of the author.",
+  "cases": [
+    {
+      "sql": "SELECT name FROM t WHERE city <> 'Rome' AND paid IS NOT NULL",
+      "guard": "q",
+      "words": [
+        [
+          "SELECT",
+          "NAME",
+          "FROM",
+          "T",
+          "WHERE",
+          "CITY"
+        ]
+      ],
+      "verdicts": [
+        "ok"
+      ]
+    },
+    {
+      "sql": "select * from t;",
+      "guard": "q",
+      "words": [
+        [
+          "SELECT"
+        ]
+      ],
+      "verdicts": [
+        "ok"
+      ]
+    },
+    {
+      "sql": "  -- comment\nWITH x AS (SELECT 1) SELECT * FROM x",
+      "guard": "q",
+      "words": [
+        [
+          "WITH",
+          "X",
+          "AS"
+        ]
+      ],
+      "verdicts": [
+        "ok"
+      ]
+    },
+    {
+      "sql": "VALUES (1), (2)",
+      "guard": "q",
+      "words": [
+        [
+          "VALUES"
+        ]
+      ],
+      "verdicts": [
+        "ok"
+      ]
+    },
+    {
+      "sql": "SELECT 1; SELECT 2;;",
+      "guard": "q",
+      "words": [
+        [
+          "SELECT"
+        ],
+        [
+          "SELECT"
+        ]
+      ],
+      "verdicts": [
+        "ok",
+        "ok"
+      ]
+    },
+    {
+      "sql": "SELECT ';' AS a; SELECT \"x;y\" FROM t",
+      "guard": "q",
+      "words": [
+        [
+          "SELECT"
+        ],
+        [
+          "SELECT"
+        ]
+      ],
+      "verdicts": [
+        "ok",
+        "ok"
+      ]
+    },
+    {
+      "sql": "/* a; b */ SELECT 1",
+      "guard": "q",
+      "words": [
+        [
+          "SELECT"
+        ]
+      ],
+      "verdicts": [
+        "ok"
+      ]
+    },
+    {
+      "sql": "EXPLAIN QUERY PLAN SELECT * FROM t",
+      "guard": "q",
+      "words": [
+        [
+          "EXPLAIN",
+          "QUERY",
+          "PLAN",
+          "SELECT"
+        ]
+      ],
+      "verdicts": [
+        "ok"
+      ]
+    },
+    {
+      "sql": "UPDATE t SET a = 5 WHERE id = 1",
+      "guard": "q",
+      "words": [
+        [
+          "UPDATE",
+          "T",
+          "SET",
+          "A"
+        ]
+      ],
+      "verdicts": [
+        "readonly:UPDATE"
+      ]
+    },
+    {
+      "sql": "UPDATE t SET a = 5 WHERE id = 1",
+      "guard": "d",
+      "words": [
+        [
+          "UPDATE",
+          "T",
+          "SET",
+          "A"
+        ]
+      ],
+      "verdicts": [
+        "ok"
+      ]
+    },
+    {
+      "sql": "DROP TABLE t",
+      "guard": "d",
+      "words": [
+        [
+          "DROP",
+          "TABLE",
+          "T"
+        ]
+      ],
+      "verdicts": [
+        "ok"
+      ]
+    },
+    {
+      "sql": "CREATE TRIGGER tr AFTER INSERT ON t BEGIN UPDATE t SET a = 1; END; SELECT 1",
+      "guard": "d",
+      "words": [
+        [
+          "CREATE",
+          "TRIGGER",
+          "TR",
+          "AFTER",
+          "INSERT",
+          "ON",
+          "T",
+          "BEGIN"
+        ],
+        [
+          "SELECT"
+        ]
+      ],
+      "verdicts": [
+        "ok",
+        "ok"
+      ]
+    },
+    {
+      "sql": "ATTACH DATABASE 'x' AS x",
+      "guard": "d",
+      "words": [
+        [
+          "ATTACH",
+          "DATABASE"
+        ]
+      ],
+      "verdicts": [
+        "statement:ATTACH"
+      ]
+    },
+    {
+      "sql": "detach x",
+      "guard": "d",
+      "words": [
+        [
+          "DETACH",
+          "X"
+        ]
+      ],
+      "verdicts": [
+        "statement:DETACH"
+      ]
+    },
+    {
+      "sql": "VACUUM",
+      "guard": "d",
+      "words": [
+        [
+          "VACUUM"
+        ]
+      ],
+      "verdicts": [
+        "statement:VACUUM"
+      ]
+    },
+    {
+      "sql": "CREATE VIRTUAL TABLE v USING fts5(a)",
+      "guard": "d",
+      "words": [
+        [
+          "CREATE",
+          "VIRTUAL",
+          "TABLE",
+          "V",
+          "USING",
+          "FTS5"
+        ]
+      ],
+      "verdicts": [
+        "statement:CREATE VIRTUAL TABLE"
+      ]
+    },
+    {
+      "sql": "PRAGMA table_info(t)",
+      "guard": "d",
+      "words": [
+        [
+          "PRAGMA",
+          "TABLE_INFO"
+        ]
+      ],
+      "verdicts": [
+        "statement:PRAGMA"
+      ]
+    },
+    {
+      "sql": "PRAGMA table_info(t)",
+      "guard": "s",
+      "words": [
+        [
+          "PRAGMA",
+          "TABLE_INFO"
+        ]
+      ],
+      "verdicts": [
+        "ok"
+      ]
+    },
+    {
+      "sql": "PRAGMA main.foreign_keys = ON",
+      "guard": "s",
+      "words": [
+        [
+          "PRAGMA",
+          "MAIN"
+        ]
+      ],
+      "verdicts": [
+        "ok"
+      ]
+    },
+    {
+      "sql": "PRAGMA writable_schema = 1",
+      "guard": "s",
+      "words": [
+        [
+          "PRAGMA",
+          "WRITABLE_SCHEMA"
+        ]
+      ],
+      "verdicts": [
+        "statement:PRAGMA"
+      ]
+    },
+    {
+      "sql": "SELECT randomblob(8)",
+      "guard": "q",
+      "words": [
+        [
+          "SELECT",
+          "RANDOMBLOB"
+        ]
+      ],
+      "verdicts": [
+        "function:randomblob"
+      ]
+    },
+    {
+      "sql": "SELECT \"load_extension\"('x')",
+      "guard": "q",
+      "words": [
+        [
+          "SELECT"
+        ]
+      ],
+      "verdicts": [
+        "function:load_extension"
+      ]
+    },
+    {
+      "sql": "SELECT * FROM pragma_table_info('t')",
+      "guard": "q",
+      "words": [
+        [
+          "SELECT"
+        ]
+      ],
+      "verdicts": [
+        "statement:PRAGMA"
+      ]
+    },
+    {
+      "sql": "SELECT * FROM pragma_table_info('t')",
+      "guard": "s",
+      "words": [
+        [
+          "SELECT"
+        ]
+      ],
+      "verdicts": [
+        "ok"
+      ]
+    },
+    {
+      "sql": "WITH RECURSIVE c(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM c WHERE n < 3) SELECT n FROM c",
+      "guard": "q",
+      "words": [
+        [
+          "WITH",
+          "RECURSIVE",
+          "C"
+        ]
+      ],
+      "verdicts": [
+        "recursive:"
+      ]
+    },
+    {
+      "sql": "WITH RECURSIVE c(n) AS (SELECT 1) SELECT n FROM c",
+      "guard": "r",
+      "words": [
+        [
+          "WITH",
+          "RECURSIVE",
+          "C"
+        ]
+      ],
+      "verdicts": [
+        "ok"
+      ]
+    },
+    {
+      "sql": "SELECT 'recursive' FROM t",
+      "guard": "q",
+      "words": [
+        [
+          "SELECT"
+        ]
+      ],
+      "verdicts": [
+        "ok"
+      ]
+    },
+    {
+      "sql": "SELEC * FROM t",
+      "guard": "q",
+      "words": [
+        [
+          "SELEC"
+        ]
+      ],
+      "verdicts": [
+        "sqlite:near \"SELEC\": syntax error"
+      ]
+    },
+    {
+      "sql": "(SELECT 1)",
+      "guard": "q",
+      "words": [
+        []
+      ],
+      "verdicts": [
+        "sqlite:near \"(\": syntax error"
+      ]
+    },
+    {
+      "sql": "-- only a comment",
+      "guard": "q",
+      "words": [],
+      "verdicts": []
+    }
+  ]
+}

@@ -23,7 +23,7 @@
 
 import {getStrings} from 'core/str';
 import Pending from 'core/pending';
-import SqlEngine, {EngineError} from 'qtype_sandbox/sql_engine';
+import {EngineError, SqlEngine} from 'qtype_sandbox/sql_engine';
 import {enhance} from 'qtype_sandbox/sql_editor';
 import ShellSession from 'qtype_sandbox/shell_session';
 import Terminal from 'qtype_sandbox/terminal';

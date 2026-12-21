@@ -30,7 +30,7 @@ const TOKEN = new RegExp([
     '(0[xX][0-9A-Fa-f]+|(?:\\d+(?:\\.\\d*)?|\\.\\d+)(?:[eE][+-]?\\d+)?)',
     '(<>|<=|>=|!=|==|\\|\\||->>|->|<<|>>|[^])',
 ].join('|'), 'y');
-const TYPES = [null, 'word', 'string', 'quoted', 'number', 'operator'];
+const TYPES = [null, 'space', 'word', 'string', 'quoted', 'number', 'operator'];
 
 const READ = ['SELECT', 'WITH', 'VALUES'];
 const WRITE = ['INSERT', 'REPLACE', 'UPDATE', 'DELETE', 'CREATE', 'ALTER', 'DROP', 'BEGIN', 'COMMIT', 'END', 'ROLLBACK',
@@ -73,7 +73,7 @@ export const tokens = (sql) => {
         TOKEN.lastIndex = offset;
         const m = TOKEN.exec(sql);
         const type = TYPES.find((name, i) => i > 0 && m[i] !== undefined);
-        if (m[1] === undefined && type) {
+        if (type !== 'space') {
             list.push([type, m[0], offset]);
         }
         offset += m[0].length;
