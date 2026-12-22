@@ -35,14 +35,14 @@
     <table class="table table-sm qsb-table">
         <thead>
             <tr>
-                {{#hasmarks}}<th scope="col"><span class="visually-hidden sr-only">{{#str}} difference, qtype_sandbox {{/str}}</span></th>{{/hasmarks}}
+                {{#hasmarks}}<th scope="col"><span class="visually-hidden">{{#str}} difference, qtype_sandbox {{/str}}</span></th>{{/hasmarks}}
                 {{#columns}}<th scope="col">{{.}}</th>{{/columns}}
             </tr>
         </thead>
         <tbody>
             {{#rows}}
                 <tr{{#marked}} class="qsb-marked"{{/marked}}>
-                    {{#hasmarks}}<td>{{#marked}}<span aria-hidden="true">&ne;</span><span class="visually-hidden sr-only">{{#str}} differs, qtype_sandbox {{/str}}</span>{{/marked}}</td>{{/hasmarks}}
+                    {{#hasmarks}}<td>{{#marked}}<span aria-hidden="true">&ne;</span><span class="visually-hidden">{{#str}} differs, qtype_sandbox {{/str}}</span>{{/marked}}</td>{{/hasmarks}}
                     {{#cells}}<td class="{{#isnull}}qsb-null{{/isnull}}{{#isnumber}}qsb-number{{/isnumber}}">{{text}}</td>{{/cells}}
                 </tr>
             {{/rows}}
