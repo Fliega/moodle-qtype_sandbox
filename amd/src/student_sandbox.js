@@ -25,13 +25,15 @@ import {getStrings} from 'core/str';
 import Pending from 'core/pending';
 import {EngineError, SqlEngine} from 'qtype_sandbox/sql_engine';
 import {enhance} from 'qtype_sandbox/sql_editor';
+import {grid} from 'qtype_sandbox/result_grid';
 import ShellSession from 'qtype_sandbox/shell_session';
 import Terminal from 'qtype_sandbox/terminal';
 
 const MAX_HISTORY = 20;
 const KEYS = ['uirun', 'uireset', 'uiplan', 'uiresults', 'uimessages', 'uihistory', 'uihistoryempty', 'uiuse', 'uirowschanged',
     'uirowstruncated', 'uinorows', 'uistatementran', 'uiloading', 'uiunavailable', 'uiterminal', 'uiterminalinput',
-    'uirunanswer', 'uiaddtoanswer', 'uiscratch', 'uinoplan', 'uiready', 'uifiles', 'uirowcount', 'runtimeout', 'runempty',
+    'uirunanswer', 'uiaddtoanswer', 'uiscratch', 'uinoplan', 'uiready', 'uifiles', 'uirowcount', 'uirowone', 'uisortby',
+    'uiduration', 'runtimeout', 'runempty',
     'runsqlite', 'runsqlitestatement', 'runstatement', 'runfunction', 'runreadonly', 'runrecursive'];
 
 const element = (tag, className = '', text = '') => {
@@ -50,50 +52,6 @@ const button = (label, onClick, primary = false) => {
     node.type = 'button';
     node.addEventListener('click', onClick);
     return node;
-};
-
-const cell = (value) => {
-    const td = element('td');
-    if (value === null) {
-        td.className = 'qsb-null';
-        td.textContent = 'NULL';
-    } else if (typeof value === 'object' && 'blob' in value) {
-        td.textContent = "x'" + value.blob + "'";
-    } else if (typeof value === 'object' && 'infinity' in value) {
-        td.className = 'qsb-number';
-        td.textContent = value.infinity === '+' ? 'Inf' : '-Inf';
-    } else {
-        td.className = typeof value === 'number' ? 'qsb-number' : '';
-        td.textContent = String(value);
-    }
-    return td;
-};
-
-/**
- * A result grid.
- *
- * @param {string[]} columns
- * @param {Array[]} rows
- * @returns {HTMLElement}
- */
-const grid = (columns, rows) => {
-    const table = element('table', 'table table-sm table-bordered qsb-table');
-    const head = element('tr');
-    columns.forEach((name) => {
-        const th = element('th', '', name);
-        th.scope = 'col';
-        head.append(th);
-    });
-    table.append(element('thead'), element('tbody'));
-    table.tHead.append(head);
-    rows.forEach((row) => {
-        const tr = element('tr');
-        row.forEach((value) => tr.append(cell(value)));
-        table.tBodies[0].append(tr);
-    });
-    const scroll = element('div', 'qsb-scroll');
-    scroll.append(table);
-    return scroll;
 };
 
 /**
@@ -147,9 +105,9 @@ class Workbench {
             this.scratch.setAttribute('aria-label', str.uiscratch);
             const label = element('label', 'form-label', str.uiscratch);
             this.body.before(label, this.scratch);
-            enhance(this.scratch, () => this.runSql(false), true);
+            this.editor = enhance(this.scratch, () => this.runSql(false), true);
         } else if (!this.answer.readOnly) {
-            enhance(this.answer, () => this.runSql(false), true);
+            this.editor = enhance(this.answer, () => this.runSql(false), true);
         }
         this.toolbar.append(button(str.uirun, () => this.runSql(false), true));
         if (this.config.queryplan) {
@@ -164,6 +122,14 @@ class Workbench {
         this.results = element('div', 'qsb-results');
         this.results.setAttribute('aria-live', 'polite');
         this.body.append(this.drawer, this.results);
+        if (this.editor) {
+            // The editor completes table and column names. The engine starts on first focus, not with the page.
+            this.source().addEventListener('focus', () => {
+                const pending = new Pending('qtype_sandbox/schema');
+                this.engine.schema().then((tables) => this.editor.setSchema(tables)).catch(() => null)
+                    .finally(() => pending.resolve());
+            }, {once: true});
+        }
     }
 
     buildShell() {
@@ -236,9 +202,11 @@ class Workbench {
         const sql = selected.trim() !== '' ? selected : editor.value;
         this.results.replaceChildren(element('p', 'text-body-secondary', this.str.uiloading));
         try {
+            const started = performance.now();
             const results = await this.engine.run(sql, plan);
+            const duration = Math.round(performance.now() - started);
             this.remember(sql);
-            this.show(results, plan);
+            this.show(results, plan, duration);
             await this.refreshSchema();
         } catch (e) {
             const alert = element('div', 'alert alert-danger qsb-error', this.message(e));
@@ -249,9 +217,11 @@ class Workbench {
         }
     }
 
-    show(results, plan) {
+    show(results, plan, duration) {
         const str = this.str;
-        const out = [];
+        const timer = element('span', 'qsb-tag qsb-timer', str.uiduration.replace('{$a}', duration));
+        const out = [element('div', 'qsb-resultbar')];
+        out[0].append(timer);
         const messages = element('ul', 'qsb-messages list-unstyled');
         results.forEach((result, i) => {
             if (result.columns.length) {
@@ -265,7 +235,7 @@ class Workbench {
                     out.push(element('pre', 'qsb-output qsb-plan', lines.join('\n')));
                     return;
                 }
-                out.push(grid(result.columns, result.rows));
+                out.push(grid(result.columns, result.rows, str));
                 if (result.truncated) {
                     out.push(element('p', 'text-body-secondary small', str.uirowstruncated.replace('{$a}', this.config.rows)));
                 } else if (!result.rows.length) {
@@ -276,21 +246,31 @@ class Workbench {
                     + str.uirowschanged.replace('{$a}', result.changes)));
             }
         });
-        if (plan && !out.length) {
+        if (plan && out.length === 1) {
             out.push(element('p', 'text-body-secondary', str.uinoplan));
         }
         if (messages.childNodes.length) {
             out.push(messages);
+        }
+        // The run time joins the row count of the first grid, so both sit on one line.
+        const bar = out.find((node) => node.classList.contains('qsb-grid'))?.querySelector('.qsb-resultbar');
+        if (bar) {
+            bar.prepend(timer);
+            out.shift();
         }
         this.results.replaceChildren(...out);
         this.announce(plan ? str.uiplan : str.uiresults);
     }
 
     async refreshSchema() {
-        if (!this.config.explorer || !this.explorer) {
+        if ((!this.config.explorer || !this.explorer) && !this.editor) {
             return;
         }
         const tables = await this.engine.schema();
+        this.editor?.setSchema(tables);
+        if (!this.config.explorer || !this.explorer) {
+            return;
+        }
         const list = element('div', 'qsb-schema');
         tables.forEach((table) => {
             const details = element('details', 'qsb-schema-table');
@@ -300,7 +280,7 @@ class Workbench {
             const columns = element('ul', 'qsb-columns list-unstyled small');
             table.columns.forEach((column) => columns.append(element('li', column.pk ? 'fw-bold' : '',
                 column.name + (column.type ? ' ' + column.type : ''))));
-            details.append(columns, grid(table.columns.map((column) => column.name), table.rows));
+            details.append(columns, grid(table.columns.map((column) => column.name), table.rows, this.str, false));
             list.append(details);
         });
         [...this.explorer.children].filter((node) => node.tagName !== 'SUMMARY').forEach((node) => node.remove());

@@ -25,9 +25,11 @@ import Ajax from 'core/ajax';
 import Notification from 'core/notification';
 import Pending from 'core/pending';
 import {getStrings} from 'core/str';
+import {MAX_UPLOAD, addFileEntry, csvToSql, entryProblem, seedFromUpload, tableName} from 'qtype_sandbox/seed_tools';
 
 const KEYS = ['uichecking', 'uicheckfailed', 'uiimportcsv', 'uitablename', 'uicsv', 'uiaddtoseed', 'uiaddfile', 'uipath',
-    'uicontent', 'uimode', 'uiseedinvalid', 'uicancel'];
+    'uicontent', 'uimode', 'uiseedinvalid', 'uicancel', 'uiuploadseed', 'uiowner', 'uiownerhint', 'uifolder', 'uiloadfile',
+    'uifiletoolarge', 'uipathinvalid', 'uimodeinvalid', 'uiownerinvalid', 'uiuploaded'];
 const COMPARISON = ['strictcolumnnames', 'strictroworder', 'ignoreextracolumns', 'floattolerance', 'partialcredit',
     'stdoutmode', 'cliresponse', 'allowrecursive', 'allowsudo', 'planprobe'];
 
@@ -55,91 +57,6 @@ const valueOf = (form, name) => {
         return box ? String(Number(box.checked)) : node.value;
     }
     return node.type === 'checkbox' ? String(Number(node.checked)) : node.value;
-};
-
-/**
- * Split CSV text into rows (RFC 4180, with comma, semicolon or tab found from the header).
- *
- * @param {string} text
- * @returns {string[][]}
- */
-export const parseCsv = (text) => {
-    const header = text.split('\n', 1)[0];
-    const separator = [',', ';', '\t'].reduce((best, c) => (header.split(c).length > header.split(best).length ? c : best), ',');
-    const rows = [];
-    let row = [];
-    let value = '';
-    let quoted = false;
-    for (let i = 0; i < text.length; i++) {
-        const c = text[i];
-        if (quoted) {
-            if (c === '"' && text[i + 1] === '"') {
-                value += '"';
-                i++;
-            } else if (c === '"') {
-                quoted = false;
-            } else {
-                value += c;
-            }
-        } else if (c === '"' && value === '') {
-            quoted = true;
-        } else if (c === separator) {
-            row.push(value);
-            value = '';
-        } else if (c === '\n' || c === '\r') {
-            if (c === '\r' && text[i + 1] === '\n') {
-                i++;
-            }
-            row.push(value);
-            rows.push(row);
-            row = [];
-            value = '';
-        } else {
-            value += c;
-        }
-    }
-    if (value !== '' || row.length) {
-        row.push(value);
-        rows.push(row);
-    }
-    return rows.filter((cells) => cells.some((cellvalue) => cellvalue !== ''));
-};
-
-const identifier = (name) => '"' + name.replace(/"/g, '""') + '"';
-
-/**
- * CREATE TABLE and INSERT statements for CSV text; columns whose values are all numbers become INTEGER or REAL.
- *
- * @param {string} table
- * @param {string} text
- * @returns {string}
- */
-export const csvToSql = (table, text) => {
-    const [header, ...rows] = parseCsv(text);
-    if (!header) {
-        return '';
-    }
-    const types = header.map((name, i) => {
-        const values = rows.map((row) => row[i] ?? '').filter((v) => v !== '');
-        if (values.length && values.every((v) => /^-?\d+$/.test(v))) {
-            return 'INTEGER';
-        }
-        if (values.length && values.every((v) => /^-?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/.test(v))) {
-            return 'REAL';
-        }
-        return 'TEXT';
-    });
-    const literal = (v, i) => {
-        if (v === '') {
-            return 'NULL';
-        }
-        return types[i] === 'TEXT' ? "'" + v.replace(/'/g, "''") + "'" : v;
-    };
-    const lines = ['CREATE TABLE ' + identifier(table) + ' (' + header.map((name, i) => identifier(name.trim()) + ' '
-        + types[i]).join(', ') + ');'];
-    rows.forEach((row) => lines.push('INSERT INTO ' + identifier(table) + ' VALUES (' + header.map((name, i) =>
-        literal(row[i] ?? '', i)).join(', ') + ');'));
-    return lines.join('\n') + '\n';
 };
 
 const append = (textarea, text) => {
@@ -274,11 +191,17 @@ class AuthorTools {
         const csv = element('button', 'btn btn-sm btn-outline-secondary me-1', this.str.uiimportcsv);
         csv.type = 'button';
         csv.addEventListener('click', () => toggle(() => this.csvPanel(textarea, panel)));
-        const file = element('button', 'btn btn-sm btn-outline-secondary', this.str.uiaddfile);
+        const file = element('button', 'btn btn-sm btn-outline-secondary me-1', this.str.uiaddfile);
         file.type = 'button';
         file.addEventListener('click', () => toggle(() => this.filePanel(textarea, panel)));
+        const upload = this.uploadButton(this.str.uiuploadseed, '.sql,.csv,.tsv,.txt,text/csv,application/sql',
+            (name, text) => {
+                append(textarea, seedFromUpload(name, text));
+                this.notify(bar, this.str.uiuploaded.replace('{$a}', name));
+            }, bar);
         const update = () => {
             csv.hidden = !this.issql();
+            upload.hidden = !this.issql();
             file.hidden = this.issql();
         };
         field(this.form, 'sandboxmode')?.addEventListener('change', () => {
@@ -286,8 +209,60 @@ class AuthorTools {
             panel.hidden = true;
         });
         update();
-        bar.append(csv, file);
+        bar.append(csv, upload, file);
         textarea.after(bar, panel);
+    }
+
+    /**
+     * A button that opens the file picker and hands over the text of the chosen file.
+     *
+     * @param {string} label
+     * @param {string} accept
+     * @param {Function} onText Called with the file name and its text.
+     * @param {HTMLElement} near Where problems are shown.
+     * @returns {HTMLElement}
+     */
+    uploadButton(label, accept, onText, near) {
+        const picker = element('input', 'visually-hidden');
+        picker.type = 'file';
+        picker.accept = accept;
+        picker.tabIndex = -1;
+        picker.setAttribute('aria-hidden', 'true');
+        const open = element('button', 'btn btn-sm btn-outline-secondary me-1', label);
+        open.type = 'button';
+        open.addEventListener('click', () => picker.click());
+        picker.addEventListener('change', async() => {
+            const chosen = picker.files?.[0];
+            picker.value = '';
+            if (!chosen) {
+                return;
+            }
+            if (chosen.size > MAX_UPLOAD) {
+                this.notify(near, this.str.uifiletoolarge.replace('{$a}', chosen.name), true);
+                return;
+            }
+            const pending = new Pending('qtype_sandbox/upload');
+            try {
+                onText(chosen.name, await chosen.text());
+            } finally {
+                pending.resolve();
+            }
+        });
+        const wrap = element('span', 'qsb-upload');
+        wrap.append(open, picker);
+        return wrap;
+    }
+
+    notify(near, text, problem = false) {
+        let note = near.querySelector(':scope > .qsb-note');
+        if (!note) {
+            note = element('div', 'qsb-note small mt-1');
+            note.setAttribute('role', 'status');
+            near.append(note);
+        }
+        note.classList.toggle('text-danger', problem);
+        note.classList.toggle('text-body-secondary', !problem);
+        note.textContent = text;
     }
 
     input(label, node) {
@@ -319,7 +294,12 @@ class AuthorTools {
         name.value = 'data';
         const text = element('textarea', 'form-control form-control-sm qsb-code');
         text.rows = 5;
-        return [this.input(this.str.uitablename, name), this.input(this.str.uicsv, text),
+        const csvwrap = this.input(this.str.uicsv, text);
+        csvwrap.append(this.uploadButton(this.str.uiloadfile, '.csv,.tsv,.txt,text/csv', (filename, content) => {
+            text.value = content;
+            name.value = tableName(filename);
+        }, csvwrap));
+        return [this.input(this.str.uitablename, name), csvwrap,
             this.actions(this.str.uiaddtoseed, () => {
                 const sql = csvToSql(name.value.trim() || 'data', text.value);
                 if (sql) {
@@ -332,15 +312,46 @@ class AuthorTools {
     filePanel(textarea, panel) {
         const path = element('input', 'form-control form-control-sm');
         path.value = '/home/student/';
+        const folder = element('input', 'form-check-input');
+        folder.type = 'checkbox';
+        const folderwrap = element('div', 'form-check mb-2');
+        folder.id = 'qsb-' + Math.random().toString(36).slice(2);
+        const folderlabel = element('label', 'form-check-label small', this.str.uifolder);
+        folderlabel.htmlFor = folder.id;
+        folderwrap.append(folder, folderlabel);
         const content = element('textarea', 'form-control form-control-sm qsb-code');
         content.rows = 4;
+        const contentwrap = this.input(this.str.uicontent, content);
+        const load = this.uploadButton(this.str.uiloadfile, '', (name, text) => {
+            content.value = text;
+            if (path.value.endsWith('/')) {
+                path.value += name;
+            }
+        }, contentwrap);
+        contentwrap.append(load);
         const mode = element('input', 'form-control form-control-sm');
         mode.value = '0644';
         mode.size = 6;
+        const owner = element('input', 'form-control form-control-sm');
+        owner.placeholder = this.str.uiownerhint;
+        folder.addEventListener('change', () => {
+            contentwrap.hidden = folder.checked;
+            if (mode.value === (folder.checked ? '0644' : '0755')) {
+                mode.value = folder.checked ? '0755' : '0644';
+            }
+        });
         const error = element('div', 'text-danger small');
         error.setAttribute('role', 'alert');
-        return [this.input(this.str.uipath, path), this.input(this.str.uicontent, content), this.input(this.str.uimode, mode),
-            error, this.actions(this.str.uiaddtoseed, () => {
+        const problems = {path: this.str.uipathinvalid, mode: this.str.uimodeinvalid, owner: this.str.uiownerinvalid};
+        return [this.input(this.str.uipath, path), folderwrap, contentwrap, this.input(this.str.uimode, mode),
+            this.input(this.str.uiowner, owner), error, this.actions(this.str.uiaddtoseed, () => {
+                const entry = {path: path.value, content: content.value, mode: mode.value, owner: owner.value,
+                    dir: folder.checked};
+                const problem = entryProblem(entry);
+                if (problem) {
+                    error.textContent = problems[problem];
+                    return;
+                }
                 let seed = {};
                 try {
                     seed = textarea.value.trim() === '' ? {} : JSON.parse(textarea.value);
@@ -352,13 +363,7 @@ class AuthorTools {
                     error.textContent = this.str.uiseedinvalid;
                     return;
                 }
-                const files = Array.isArray(seed.files) ? seed.files.filter((entry) => entry?.path !== path.value) : [];
-                const entry = {path: path.value, content: content.value};
-                if (mode.value.trim() !== '' && mode.value.trim() !== '0644') {
-                    entry.mode = mode.value.trim();
-                }
-                seed.files = [...files, entry];
-                textarea.value = JSON.stringify(seed, null, 2) + '\n';
+                textarea.value = JSON.stringify(addFileEntry(seed, entry), null, 2) + '\n';
                 textarea.dispatchEvent(new Event('change', {bubbles: true}));
                 panel.hidden = true;
             }, panel)];

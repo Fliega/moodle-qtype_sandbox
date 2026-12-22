@@ -63,3 +63,21 @@ Feature: Preview SQL sandbox questions
     And I set the field "SQL statements" to "UPDATE t SET a = 5 WHERE id = 1"
     And I press "Submit and finish"
     Then I should see "Mark 1.00 out of 1.00"
+
+  @javascript
+  Scenario: Complete names, count, time and sort results in the editor
+    When I am on the "Query" "core_question > preview" page logged in as teacher
+    And I click on "SQL query" "field"
+    And I type "SELECT na"
+    Then I should see "name" in the ".qsb-complete" "css_element"
+    And I press the enter key
+    And the field "SQL query" matches value "SELECT name"
+    And I should see "1" in the ".qsb-gutter" "css_element"
+    And I set the field "SQL query" to "SELECT name, paid FROM t"
+    And I click on "Run" "button" in the ".qsb-toolbar" "css_element"
+    And I should see "3 rows" in the ".qsb-results .qsb-rowcount" "css_element"
+    And I should see "ms" in the ".qsb-results .qsb-timer" "css_element"
+    And "Ann" "text" should appear before "Cem" "text" in the ".qsb-results" "css_element"
+    And I click on "paid" "button" in the ".qsb-results" "css_element"
+    And I click on "paid" "button" in the ".qsb-results" "css_element"
+    And "Cem" "text" should appear before "Ann" "text" in the ".qsb-results" "css_element"

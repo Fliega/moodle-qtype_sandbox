@@ -163,6 +163,7 @@ jobs:
           node --import ./tests/js/register.mjs tests/js/shell_conformance.mjs
           node --import ./tests/js/register.mjs tests/js/shell_seed.mjs
           node --import ./tests/js/register.mjs tests/js/sql_guard.mjs
+          node --import ./tests/js/register.mjs tests/js/editor_tools.mjs
 
       - name: Behat features
         id: behat
