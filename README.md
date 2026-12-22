@@ -9,7 +9,7 @@ terminal, both running entirely in their browser. When they submit, the server r
 visible dataset and against hidden edge-case datasets, and grades the result. No Jobe server, Docker host or external
 service is involved.
 
-> **Status: beta (1.0.0-beta).** All features are complete and tested on Moodle 4.5 and 5.3. Try it on a test site or
+> **Status: beta (1.0.0-beta2).** All features are complete and tested on Moodle 4.5 and 5.3. Try it on a test site or
 > in a low-stakes quiz before using it in exams.
 
 ![SQL workbench with table explorer, highlighted query and results](docs/screenshots/sql-workbench.png)
@@ -40,10 +40,14 @@ service is involved.
 | ![Terminal with file list and command output](docs/screenshots/terminal.png) | ![Review showing passed datasets and the model solution](docs/screenshots/review.png) |
 | **Dark colour mode** | **Testing seeds while authoring** |
 | ![SQL workbench in dark mode](docs/screenshots/sql-workbench-dark.png) | ![Authoring form with the results of the reference solution](docs/screenshots/authoring.png) |
+| **Adding a file to a terminal seed** | |
+| ![File form of a terminal seed with path, content, permissions and owner](docs/screenshots/seed-files.png) | |
 
 ## The workbench
 
 - **SQL:** type in the editor and press Run or `Ctrl+Enter` (`Cmd+Enter` on a Mac). Selected text runs on its own.
+  Table and column names are offered while typing (and with `Ctrl+Space`); after `alias.` only that table's columns
+  are offered. Each run shows its time and row count, and a click on a column heading sorts the results.
   Query plan shows how SQLite runs the query, Reset restores the dataset and History brings back earlier queries.
   The table list next to the editor shows columns, keys and the first rows.
 - **Terminal:** commands run in a virtual filesystem; arrow keys browse the history, `Tab` completes paths, `Ctrl+C`
@@ -52,6 +56,17 @@ service is involved.
 - Everything in the workbench is a convenience for the student: what counts is the answer field, which the server runs
   again on every dataset when the attempt is submitted. Without JavaScript the answer field still works.
 - Press `Escape` in the editor before `Tab` to move on to the next field with the keyboard.
+
+## Authoring tools
+
+Below each seed field of the question form:
+
+- **SQL:** Import CSV turns pasted CSV (or a loaded `.csv` file) into `CREATE TABLE` and `INSERT` statements, with
+  `INTEGER` and `REAL` columns where every value is a number and empty values as `NULL`. Upload .sql or .csv appends a
+  `.sql` file as it is, or a CSV file as a table named after the file (up to 1 MB).
+- **Terminal:** Add a file adds a file or folder to the seed with its content (typed or loaded from a file),
+  permissions and owner (`user` or `user:group`).
+- Test seeds and reference solution runs the reference solution on every dataset without saving the question.
 
 ## Use cases
 
@@ -129,6 +144,7 @@ regrade the attempts.
   ```bash
   node --import ./tests/js/register.mjs tests/js/shell_conformance.mjs
   node --import ./tests/js/register.mjs tests/js/shell_seed.mjs
+  node --import ./tests/js/register.mjs tests/js/editor_tools.mjs
   node --import ./tests/js/register.mjs tests/js/sql_guard.mjs
   ```
 

@@ -2,6 +2,15 @@
 
 All notable changes to the SQL and terminal sandbox question type are listed here.
 
+## 1.0.0-beta2
+
+- SQL editor: line numbers, completion of table and column names (also after an alias, and with `Ctrl+Space`).
+- SQL results: run time, a row count badge and columns that sort on a click (ascending, descending, query order).
+- Seed tools: upload a `.sql` or `.csv` file into an SQL seed, and load a CSV file into Import CSV.
+- Terminal seed files: owner (`user` or `user:group`), folders and loading the content from a file, with checks of the
+  path, permissions and owner before the entry is added.
+- Behat scenarios for the editor, the results grid, the upload and the file form; Node checks of the new helpers in CI.
+
 ## 1.0.0-beta
 
 First beta: the browser workbench, end-to-end tests and documentation.
