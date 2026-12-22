@@ -1,0 +1,21 @@
+{
+  "comment": "Owners and groups that the PHP and JavaScript filesystems must give the entries of this seed.",
+  "seed": {"user": "ana", "files": [
+    {"path": "/home/ana/a.txt", "content": "x"},
+    {"path": "/srv/www", "type": "dir", "owner": "www-data:www-data"},
+    {"path": "/srv/www/index.html", "content": "x", "owner": "deploy:www-data"},
+    {"path": "/etc/key", "content": "x", "owner": "root"},
+    {"path": "/etc/app.conf", "content": "x", "owner": "root:adm", "group": "staff"},
+    {"path": "/etc/other.conf", "content": "x", "owner": ":adm"},
+    {"path": "/etc/plain.conf", "content": "x", "owner": "ana:"}
+  ]},
+  "expected": {
+    "/home/ana/a.txt": "ana:ana",
+    "/srv/www": "www-data:www-data",
+    "/srv/www/index.html": "deploy:www-data",
+    "/etc/key": "root:root",
+    "/etc/app.conf": "root:staff",
+    "/etc/other.conf": "root:adm",
+    "/etc/plain.conf": "ana:ana"
+  }
+}

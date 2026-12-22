@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<quiz>
+  <question type="sandbox">
+    <name>
+      <text>Imported query</text>
+    </name>
+    <questiontext format="html">
+      <text><![CDATA[<p>List the names in table t.</p>]]></text>
+    </questiontext>
+    <generalfeedback format="html">
+      <text></text>
+    </generalfeedback>
+    <defaultgrade>1</defaultgrade>
+    <penalty>0.25</penalty>
+    <hidden>0</hidden>
+    <idnumber></idnumber>
+    <sandboxmode>sql_query</sandboxmode>
+    <gradingmethod>weighted_partial</gradingmethod>
+    <referencesolution>
+      <text>SELECT name FROM t</text>
+    </referencesolution>
+    <dataset hidden="0" extendsprimary="0" weight="1">
+      <name><text>Visible dataset</text></name>
+      <seed>
+        <text>CREATE TABLE t (name TEXT); INSERT INTO t VALUES ('Ann'), ('Bob');</text>
+      </seed>
+    </dataset>
+    <dataset hidden="1" extendsprimary="1" weight="1">
+      <name><text>Empty names</text></name>
+      <seed>
+        <text>INSERT INTO t VALUES ('');</text>
+      </seed>
+      <hint>
+        <text>Empty text is still a row.</text>
+      </hint>
+    </dataset>
+    <correctfeedback format="html">
+      <text>Right.</text>
+    </correctfeedback>
+    <partiallycorrectfeedback format="html">
+      <text>Partly right.</text>
+    </partiallycorrectfeedback>
+    <incorrectfeedback format="html">
+      <text>Wrong.</text>
+    </incorrectfeedback>
+  </question>
+</quiz>

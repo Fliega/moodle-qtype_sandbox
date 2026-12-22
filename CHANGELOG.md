@@ -2,10 +2,41 @@
 
 All notable changes to the SQL and terminal sandbox question type are listed here.
 
+## 1.0.0-beta2
+
+- SQL editor: line numbers, completion of table and column names (also after an alias, and with `Ctrl+Space`).
+- SQL results: run time, a row count badge and columns that sort on a click (ascending, descending, query order).
+- Seed tools: upload a `.sql` or `.csv` file into an SQL seed, and load a CSV file into Import CSV.
+- Terminal seed files: owner (`user` or `user:group`), folders and loading the content from a file, with checks of the
+  path, permissions and owner before the entry is added.
+- Behat scenarios for the editor, the results grid, the upload and the file form; Node checks of the new helpers in CI.
+
+## 1.0.0-beta
+
+First beta: the browser workbench, end-to-end tests and documentation.
+
+- Student workbench. SQL questions get an editor with syntax highlighting, a table explorer with columns, keys and
+  the first rows, a results grid, the query plan, a history of earlier queries and a reset to the dataset. Terminal
+  questions get a terminal with history, tab completion, `Ctrl+C` and `Ctrl+L`, a file list with permissions and
+  owners, "Run answer" and "Add last command to answer".
+- SQL runs in a web worker on the bundled sql.js 1.17.0 and is stopped and reset after the time limit. It refuses the
+  same statements as the server. The terminal is a JavaScript twin of the server's shell emulator.
+- Light and dark colours follow the site's colour mode, or the author can fix one per question.
+- Authoring form: "Test seeds and reference solution" runs on the server without reloading the form, CSV files can be
+  imported as SQL tables, and files can be added to a terminal seed with a small form.
+- Owners in terminal seeds may be written as `user:group`, as for `chown`.
+- Fixed: the browser refused every SQL statement as a syntax error, and SQL errors left the workbench at "Running...".
+- Fixed: the code editor and answer fields of the workbench did not use the full width of the question.
+- Fixed: field labels in the authoring form were shown in a monospace font.
+- Behat scenarios for creating, editing, previewing, grading, exporting and importing questions, with and without
+  JavaScript.
+- The JavaScript shell and SQL guard are checked in CI against the same cases as the PHP code.
+- Screenshots and documentation of the workbench.
+
 ## 0.1.0
 
-First development build: storage, settings and repository setup. Questions of this type cannot be created or
-attempted yet.
+First development build: storage, settings, server-side runtimes, grading, authoring and review. Students answer in a
+plain text field; the browser workbench is not part of this build yet.
 
 - Database tables for question options, visible and hidden datasets, and structural rules.
 - Upgrade step that compares existing tables with `install.xml` and keeps the data of tables left behind by an
@@ -13,3 +44,35 @@ attempted yet.
 - Moodle XML import and export of all question settings, datasets, rules, combined feedback and hints.
 - Site settings: default mode and grading strategy, SQL isolation, time limit and size limits, with a readiness check
   for the server's SQLite driver, process isolation and the bundled browser SQL engine.
+- Emulated shell for terminal questions: a virtual filesystem with permissions, pipes, redirections, loops, scripts and
+  the common text utilities including `find`, `grep`, `sed`, `awk`, `jq` and `diff`. Nothing runs on the server itself,
+  and time, memory, output and nesting are limited. Its output is tested against more than 1,600 commands recorded from
+  the GNU tools.
+- Server-side SQL runtime for both SQLite extensions of PHP. Each run gets its own in-memory database; statements that
+  reach files, load extensions or change engine settings are refused, and rows, data size and time are limited.
+- SQL runs in a separate PHP process when the PHP CLI path is set, so a query that never ends is stopped after the time
+  limit and the datasets finished before it keep their result.
+- Results of reference solutions are cached, unless they depend on the current time or on random values.
+- Grading on the visible and hidden datasets with weights, partial credit for rows, columns, output lines and state
+  changes, tolerance for numbers, and verification queries or filesystem checks.
+- Final states are compared by what changed: an answer that does nothing scores zero, and damage costs marks.
+- Structural rules that read the code instead of searching the text: comments and strings do not count, `rm -rf` also
+  finds `rm -f -r`, and commands behind `sudo`, `xargs`, `find -exec` and `bash -c` are found. Query plan rules work with
+  old and new SQLite versions.
+- Random variables such as `n = 3..5` or `city = Berlin|Wien`, used as `{{name}}` in the question, seeds, solution, checks
+  and rules.
+- Answers that cannot be graded because of a problem of the server or the question wait for manual grading instead of being
+  marked wrong, and are logged with the reason.
+- Grading strategy where the teacher decides, with the automatic result as a suggestion.
+- Privacy provider for the remembered defaults of question authors.
+- Authoring form with sections for the task, datasets, grading, structural rules and what students see. On saving, the
+  seeds and the reference solution run for up to three variants, the solution must get full marks, and each problem is
+  shown at the field that causes it. A server without SQL support never blocks saving.
+- "Test seeds and reference solution" button that shows the result of the reference solution, the tables and files of
+  each seed, and fills empty expected results.
+- Review report per dataset with passed checks, differences to the expected result, violated rules and penalties. Hidden
+  datasets show students only their name, result and hint unless the author reveals them, and expected values appear
+  only when the right answer is shown.
+- Suggested mark and full report for teachers when the teacher grades.
+- Web service `qtype_sandbox_run_reference` for the authoring form.
+- Backup and restore of question options, datasets and rules, including duplicate detection on restore.

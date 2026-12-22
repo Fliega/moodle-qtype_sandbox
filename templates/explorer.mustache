@@ -1,0 +1,83 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template qtype_sandbox/explorer
+
+    Overview of the tables of a database or the files of a virtual filesystem.
+
+    Example context (json):
+    {
+        "hastables": true,
+        "tables": [{
+            "id": "qsb-table-0",
+            "name": "customers",
+            "rowcount": "2 rows",
+            "columns": [
+                {"name": "id", "type": "INTEGER", "pk": true, "notnull": false, "references": ""},
+                {"name": "city", "type": "INTEGER", "pk": false, "notnull": true, "references": "cities.id"}
+            ],
+            "sample": {
+                "columns": ["id", "city"],
+                "rows": [{"cells": [{"text": "1", "isnull": false, "isnumber": true}, {"text": "7", "isnull": false, "isnumber": true}], "marked": false}],
+                "hasmarks": false,
+                "empty": false,
+                "more": "1 more row"
+            }
+        }],
+        "hasfiles": true,
+        "files": [{"path": "/home/student/app.log", "dir": false, "permissions": "-rw-r--r--", "owner": "student", "group": "student", "size": "120"}],
+        "empty": false,
+        "more": ""
+    }
+}}
+{{#tables}}
+    <details class="qsb-item">
+        <summary><strong>{{name}}</strong> <span class="text-body-secondary">{{rowcount}}</span></summary>
+        <ul class="list-unstyled ms-3 mb-2">
+            {{#columns}}
+                <li>
+                    <code>{{name}}</code> <span class="text-body-secondary">{{type}}</span>
+                    {{#pk}}<span class="qsb-tag">{{#str}} primarykey, qtype_sandbox {{/str}}</span>{{/pk}}
+                    {{#notnull}}<span class="qsb-tag">NOT NULL</span>{{/notnull}}
+                    {{#references}}<span class="qsb-tag">&rarr; {{references}}</span>{{/references}}
+                </li>
+            {{/columns}}
+        </ul>
+        {{#sample}}{{> qtype_sandbox/result_table }}{{/sample}}
+    </details>
+{{/tables}}
+{{#hasfiles}}
+    <div class="qsb-scroll">
+        <table class="table table-sm qsb-table">
+            <thead>
+                <tr>
+                    <th scope="col">{{#str}} filepermissions, qtype_sandbox {{/str}}</th>
+                    <th scope="col">{{#str}} fileowner, qtype_sandbox {{/str}}</th>
+                    <th scope="col">{{#str}} filesize, qtype_sandbox {{/str}}</th>
+                    <th scope="col">{{#str}} filepath, qtype_sandbox {{/str}}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {{#files}}
+                    <tr><td>{{permissions}}</td><td>{{owner}}:{{group}}</td><td class="qsb-number">{{size}}</td><td>{{path}}{{#dir}}/{{/dir}}</td></tr>
+                {{/files}}
+            </tbody>
+        </table>
+    </div>
+{{/hasfiles}}
+{{#empty}}<p class="text-body-secondary mb-0">{{#str}} explorerempty, qtype_sandbox {{/str}}</p>{{/empty}}
+{{#more}}<p class="text-body-secondary mb-0">{{more}}</p>{{/more}}

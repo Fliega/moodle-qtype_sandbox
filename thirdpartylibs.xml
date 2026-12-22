@@ -1,0 +1,15 @@
+<?xml version="1.0"?>
+<libraries>
+    <library>
+        <location>thirdparty/sqljs</location>
+        <name>sql.js</name>
+        <description>SQLite compiled to WebAssembly, used by the SQL workbench in the browser.</description>
+        <version>1.17.0</version>
+        <license>MIT</license>
+        <licenseversion></licenseversion>
+        <repository>https://github.com/sql-js/sql.js</repository>
+        <copyrights>
+            <copyright>2017 sql.js authors</copyright>
+        </copyrights>
+    </library>
+</libraries>

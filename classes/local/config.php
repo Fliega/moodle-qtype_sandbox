@@ -106,7 +106,7 @@ final class config {
             'showfiletree' => true,
             'allowqueryplan' => true,
             'revealhidden' => false,
-            'theme' => 'auto',
+            'editortheme' => 'auto',
             'editorlines' => 12,
         ];
     }
@@ -195,8 +195,8 @@ final class config {
                 $out[$key] = !empty($values[$key]);
             }
         }
-        if (isset($values['theme']) && in_array($values['theme'], self::THEMES, true)) {
-            $out['theme'] = $values['theme'];
+        if (isset($values['editortheme']) && in_array($values['editortheme'], self::THEMES, true)) {
+            $out['editortheme'] = $values['editortheme'];
         }
         if (isset($values['editorlines']) && is_numeric($values['editorlines'])) {
             $out['editorlines'] = max(4, min(40, (int)$values['editorlines']));

@@ -2,6 +2,13 @@
 
 Notes for developers and site administrators moving between versions of the SQL and terminal sandbox question type.
 
+## 1.0.0-beta
+
+- No database changes.
+- `qtype_sandbox/sql_engine` now has only named exports: import it as `{SqlEngine, EngineError}`. Moodle's AMD build
+  returns only the default export of a module that has one, so the former mixed exports did not work in the browser.
+- Terminal seeds accept `"owner": "user:group"`; an explicit `"group"` still wins.
+
 ## 0.1.0
 
 - New tables `qtype_sandbox_options`, `qtype_sandbox_datasets` and `qtype_sandbox_rules`.
