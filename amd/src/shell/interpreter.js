@@ -99,8 +99,9 @@ const braceRange = (range) => {
     return values;
 };
 
-const braceOptions = (text) => {
+const braceOptions = (text, check) => {
     for (let start = text.indexOf('{'); start !== -1; start = text.indexOf('{', start + 1)) {
+        check();
         let depth = 0;
         let options = [''];
         for (let i = start; i < text.length; i++) {
@@ -826,21 +827,61 @@ export class Interpreter {
         }
     }
 
-    test(args) { // eslint-disable-line complexity
+    test(args) {
+        return this.testRange(args, 0, args.length);
+    }
+
+    /**
+     * Evaluate a part of a test expression in a loop, because it can have many thousand operands.
+     *
+     * @param {string[]} args
+     * @param {number} from
+     * @param {number} to Position after the last argument.
+     * @returns {boolean}
+     */
+    testRange(args, from, to) {
+        // Operators whose right side is still being evaluated, as [operator, value of the left side].
+        const open = [];
+        const next = {'-o': -1, '-a': -1};
+        const find = (logical) => {
+            if (from < to && args[from] === logical) {
+                // The first argument is a text to compare, not an operator.
+                return false;
+            }
+            if (next[logical] <= from) {
+                const pos = args.indexOf(logical, from + 1);
+                next[logical] = pos === -1 ? to : Math.min(pos, to);
+            }
+            return next[logical] < to;
+        };
+        for (;;) {
+            if (from < to && args[from] === '!') {
+                open.push(['!', false]);
+                from++;
+                continue;
+            }
+            const found = ['-o', '-a'].find(find);
+            if (found === undefined) {
+                break;
+            }
+            open.push([found, this.testRange(args, from, next[found])]);
+            from = next[found] + 1;
+        }
+        let result = this.testSimple(args.slice(from, Math.min(from + 4, Math.max(from, to))));
+        for (const [logical, left] of open.reverse()) {
+            if (logical === '!') {
+                result = !result;
+            } else {
+                result = logical === '-o' ? left || result : left && result;
+            }
+        }
+        return result;
+    }
+
+    testSimple(args) { // eslint-disable-line complexity
         const n = args.length;
         if (n === 0) {
             return false;
-        }
-        if (args[0] === '!') {
-            return !this.test(args.slice(1));
-        }
-        for (const logical of ['-o', '-a']) {
-            const pos = args.indexOf(logical);
-            if (pos > 0) {
-                const left = this.test(args.slice(0, pos));
-                const right = this.test(args.slice(pos + 1));
-                return logical === '-o' ? (left || right) : (left && right);
-            }
         }
         if (n === 1) {
             return args[0] !== '';
@@ -977,7 +1018,7 @@ export class Interpreter {
             if (seg.k !== 'lit' || seg.q) {
                 continue;
             }
-            const [start, end, options] = braceOptions(seg.v);
+            const [start, end, options] = braceOptions(seg.v, () => this.checkTime());
             if (options === null) {
                 continue;
             }

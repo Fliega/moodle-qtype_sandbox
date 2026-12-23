@@ -32,6 +32,7 @@ import {falsy, replaceAll, rtrim} from 'qtype_sandbox/shell/util';
 
 const KNOWN = ['-name', '-iname', '-path', '-wholename', '-ipath', '-regex', '-type', '-user', '-group', '-size', '-perm',
     '-maxdepth', '-mindepth', '-printf'];
+const MAX_TOKENS = 10000;
 const UNITS = {'': 512, b: 512, c: 1, w: 2, k: 1024, M: 1048576, G: 1073741824};
 
 /**
@@ -61,6 +62,9 @@ class Find {
         const roots = [];
         while (args.length && !/^(-[^\n]|[()!]$)/.test(args[0])) {
             roots.push(args.shift());
+        }
+        if (args.length > MAX_TOKENS) {
+            throw new LimitError('find expression is too long');
         }
         this.tokens = args;
         const expression = this.tokens.length ? this.parseOr() : ['true'];

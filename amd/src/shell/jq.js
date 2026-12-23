@@ -23,9 +23,11 @@
 
 import {LimitError, MAX_OUTPUT, ShellError} from 'qtype_sandbox/shell/errors';
 import {lines} from 'qtype_sandbox/shell/command';
-import {ascii, compare, decode, decodeStream, encode} from 'qtype_sandbox/shell/jq_json';
+import {ascii, compare, decode, decodeStream, encode, guard, setRunning} from 'qtype_sandbox/shell/jq_json';
 import {parse, parseDefinitions} from 'qtype_sandbox/shell/jq_parser';
 import * as values from 'qtype_sandbox/shell/jq_values';
+import {validUtf8} from 'qtype_sandbox/shell/regex';
+import {fromBytes, toBytes} from 'qtype_sandbox/shell/util';
 
 const {JqError, SliceKey, describe, shorten} = values;
 
@@ -113,6 +115,8 @@ def tostream: path(def r: (.[]? | r), .; r) as $p | getpath($p)
     | reduce path(.[]?) as $q ([$p, .]; [$p + $q]);
 `;
 const HALT = 1000;
+const MAX_NESTING = 1000;
+const MAX_PROGRAM = 65536;
 
 let library = null;
 
@@ -163,6 +167,44 @@ const libraryFunctions = () => {
         library = new Frame(null, entries);
     }
     return library;
+};
+
+/**
+ * Scope for an expression whose results the current expression waits for. Their nesting is limited as in PHP.
+ *
+ * @param {object} scope
+ * @returns {object}
+ */
+const deeper = (scope) => {
+    const depth = (scope.depth ?? 0) + 1;
+    if (depth > MAX_NESTING) {
+        throw new LimitError('jq functions are nested too deeply');
+    }
+    return {...scope, depth};
+};
+
+/**
+ * Number of results that limit() passes on.
+ *
+ * @param {*} count
+ * @returns {number}
+ */
+const resultCount = (count) => {
+    if (count === true) {
+        // Like the real program, which finds that true is not zero and does not count.
+        return Infinity;
+    }
+    if (count !== null && count !== false) {
+        // Anything but a number is refused like in the real program, which counts down.
+        values.binary('-', count, 1);
+    }
+    return count;
+};
+
+const checkBounds = (bounds) => {
+    if (bounds.some((bound) => typeof bound !== 'number')) {
+        throw new JqError('Range bounds must be numeric');
+    }
 };
 
 const truthy = (value) => value !== null && value !== false;
@@ -291,6 +333,9 @@ class Jq {
         if (source === null) {
             return;
         }
+        if (source.length > MAX_PROGRAM) {
+            throw new LimitError('jq program is too long');
+        }
         const program = parse(source);
         const scope = {vars: new Frame(null, variables), functions: libraryFunctions()};
         this.inputs = new Peek(this.readInputs());
@@ -391,7 +436,7 @@ class Jq {
                 yield [input, path];
                 return;
             case 'pipe':
-                for (const [value, at] of this.evaluate(e[1], input, scope, path)) {
+                for (const [value, at] of this.evaluate(e[1], input, deeper(scope), path)) {
                     yield* this.evaluate(e[2], value, scope, at);
                 }
                 return;
@@ -400,7 +445,7 @@ class Jq {
                 yield* this.evaluate(e[2], input, scope, path);
                 return;
             case 'index':
-                for (const [value, at] of this.evaluate(e[1], input, scope, path)) {
+                for (const [value, at] of this.evaluate(e[1], input, deeper(scope), path)) {
                     for (const key of this.values(e[2], input, scope)) {
                         yield [values.get(value, key), append(at, key)];
                     }
@@ -410,7 +455,7 @@ class Jq {
                 yield* this.slice(e, input, scope, path);
                 return;
             case 'iterate':
-                for (const [value, at] of this.evaluate(e[1], input, scope, path)) {
+                for (const [value, at] of this.evaluate(e[1], input, deeper(scope), path)) {
                     if (value instanceof Map) {
                         for (const [key, item] of value) {
                             yield [item, append(at, key)];
@@ -443,7 +488,7 @@ class Jq {
                 return;
             case 'def': {
                 const id = e[1][0] + '/' + e[1][1].length;
-                const inner = {vars: scope.vars, functions: scope.functions.with(id, ['function', e[1], scope])};
+                const inner = {...scope, functions: scope.functions.with(id, ['function', e[1], scope])};
                 yield* this.evaluate(e[2], input, inner, path);
                 return;
             }
@@ -456,7 +501,7 @@ class Jq {
                 return;
             case 'label': {
                 const label = {};
-                const inner = {vars: scope.vars.with('*' + e[1], label), functions: scope.functions};
+                const inner = {...scope, vars: scope.vars.with('*' + e[1], label)};
                 try {
                     yield* this.evaluate(e[2], input, inner, path);
                 } catch (jump) {
@@ -498,7 +543,7 @@ class Jq {
             yield e[1];
             return;
         }
-        for (const [value] of this.evaluate(e, input, scope, null)) {
+        for (const [value] of this.evaluate(e, input, deeper(scope), null)) {
             yield value;
         }
     }
@@ -521,7 +566,7 @@ class Jq {
                 yield values.format(e[1], input);
                 return;
             case 'array':
-                yield e[1] === null ? [] : [...this.values(e[1], input, scope)];
+                yield e[1] === null ? [] : guard([...this.values(e[1], input, scope)]);
                 return;
             case 'object':
                 yield* this.construct(e[1], 0, input, scope, new Map());
@@ -562,7 +607,7 @@ class Jq {
     }
 
     *slice(e, input, scope, path) {
-        for (const [value, at] of this.evaluate(e[1], input, scope, path)) {
+        for (const [value, at] of this.evaluate(e[1], input, deeper(scope), path)) {
             for (const to of e[3] === null ? [null] : this.values(e[3], input, scope)) {
                 for (const from of e[2] === null ? [null] : this.values(e[2], input, scope)) {
                     const key = new SliceKey(from, to);
@@ -575,7 +620,7 @@ class Jq {
     *alternative(e, input, scope, path) {
         let found = false;
         try {
-            for (const result of this.evaluate(e[1], input, scope, path)) {
+            for (const result of this.evaluate(e[1], input, deeper(scope), path)) {
                 if (truthy(result[0])) {
                     found = true;
                     yield result;
@@ -596,7 +641,7 @@ class Jq {
     }
 
     *attempt(e, input, scope, path) {
-        const results = this.evaluate(e[1], input, scope, path);
+        const results = this.evaluate(e[1], input, deeper(scope), path);
         let error;
         for (;;) {
             // Only errors of the body are caught, not those raised by whoever consumes the results.
@@ -621,11 +666,11 @@ class Jq {
     }
 
     *fold(e, input, scope, path) {
-        for (let state of this.evaluate(e[3], input, scope, path)) {
+        for (let state of this.evaluate(e[3], input, deeper(scope), path)) {
             for (const item of this.values(e[1], input, scope)) {
                 for (const bound of this.destructure(e[2], item, scope)) {
                     let next = [null, state[1]];
-                    for (const result of this.evaluate(e[4], state[0], bound, state[1])) {
+                    for (const result of this.evaluate(e[4], state[0], deeper(bound), state[1])) {
                         next = result;
                         if (e[0] === 'foreach' && e[5] === null) { // eslint-disable-line max-depth
                             yield result;
@@ -644,7 +689,7 @@ class Jq {
 
     *destructure(pattern, value, scope) {
         if (pattern[0] === 'var') {
-            yield {vars: scope.vars.with(pattern[1], value), functions: scope.functions};
+            yield {...scope, vars: scope.vars.with(pattern[1], value)};
             return;
         }
         let scopes = [scope];
@@ -659,7 +704,7 @@ class Jq {
                     const member = values.get(value, key);
                     let inner = current;
                     if (item[1] !== null) {
-                        inner = {vars: current.vars.with(item[1], member), functions: current.functions};
+                        inner = {...current, vars: current.vars.with(item[1], member)};
                     }
                     next.push(...(item[2] === null ? [inner] : this.destructure(item[2], member, inner)));
                 }
@@ -678,7 +723,7 @@ class Jq {
         const isText = typeof last === 'string';
         for (const value of isText ? [last] : this.values(last, input, scope)) {
             const text = isText ? last : values.format(name ?? 'text', value);
-            for (const before of this.interpolate(parts, name, input, scope, count - 1)) {
+            for (const before of this.interpolate(parts, name, input, deeper(scope), count - 1)) {
                 yield before + text;
             }
         }
@@ -695,7 +740,7 @@ class Jq {
                 throw new JqError('Object keys must be strings');
             }
             for (const value of this.values(valuenode, input, scope)) {
-                yield* this.construct(items, index + 1, input, scope, values.set(object, key, value));
+                yield* this.construct(items, index + 1, input, scope, values.set(object, key, guard(value)));
             }
         }
     }
@@ -703,7 +748,7 @@ class Jq {
     *update(e, input, scope) {
         const [, op, target, expression] = e;
         const paths = [];
-        for (const [, path] of this.evaluate(target, input, scope, [])) {
+        for (const [, path] of this.evaluate(target, input, deeper(scope), [])) {
             paths.push(path);
         }
         if (op === '|=') {
@@ -747,25 +792,25 @@ class Jq {
             return;
         }
         if (fn[0] === 'closure') {
-            yield* this.evaluate(fn[1], input, fn[2], path);
+            yield* this.evaluate(fn[1], input, {...fn[2], depth: scope.depth ?? 0}, path);
             return;
         }
         const [, params, body] = fn[1];
         const inner = fn[0] === 'library' ? {vars: new Frame(null, new Map([['ENV', scope.vars.get('ENV')]])),
             functions: libraryFunctions()} : fn[2];
         // The function itself is visible in its body, so it can recurse.
-        let scopes = [{vars: inner.vars, functions: inner.functions.with(id, fn)}];
+        let scopes = [{vars: inner.vars, functions: inner.functions.with(id, fn), depth: scope.depth ?? 0}];
         for (const [i, param] of params.entries()) {
             const isvalue = param[0] === '$';
             const bare = isvalue ? param.slice(1) : param;
             const next = [];
             for (const current of scopes) {
                 if (!isvalue) {
-                    next.push({vars: current.vars, functions: current.functions.with(bare + '/0', ['closure', args[i], scope])});
+                    next.push({...current, functions: current.functions.with(bare + '/0', ['closure', args[i], scope])});
                     continue;
                 }
                 for (const value of this.values(args[i], input, scope)) {
-                    next.push({vars: current.vars.with(bare, value),
+                    next.push({...current, vars: current.vars.with(bare, value),
                         functions: current.functions.with(bare + '/0', ['closure', ['literal', value], scope])});
                 }
             }
@@ -788,7 +833,7 @@ class Jq {
                 }
                 return;
             case 'path/1':
-                for (const [, at] of this.evaluate(args[0], input, scope, [])) {
+                for (const [, at] of this.evaluate(args[0], input, deeper(scope), [])) {
                     yield [at, path === null ? null : this.noPath(['call'], at)];
                 }
                 return;
@@ -801,11 +846,12 @@ class Jq {
                 }
                 return;
             case 'limit/2':
-                for (let count of this.values(args[0], input, scope)) {
+                for (const wanted of this.values(args[0], input, scope)) {
+                    let count = resultCount(wanted);
                     if (count <= 0) {
                         continue;
                     }
-                    for (const result of this.evaluate(args[1], input, scope, path)) {
+                    for (const result of this.evaluate(args[1], input, deeper(scope), path)) {
                         yield result;
                         if (--count <= 0) {
                             break;
@@ -855,6 +901,7 @@ class Jq {
                 return;
             case 'range/3':
                 for (const [from, to, step] of this.arguments(args, args.length, input, scope)) {
+                    checkBounds([from, to, step]);
                     for (let i = from; step > 0 ? i < to : (step < 0 && i > to); i += step) {
                         this.cmd.pulse();
                         yield i;
@@ -899,7 +946,7 @@ class Jq {
             if (i > 0 && compare(items[i - 1][0], value) === 0) {
                 groups[groups.length - 1].push(item);
             } else {
-                groups.push([item]);
+                groups.push([guard(item)]);
             }
         });
         return groups;
@@ -908,7 +955,10 @@ class Jq {
     substitute(pattern, replacement, flags, input, scope) {
         let out = '';
         let last = 0;
-        for (const match of values.matches(input, pattern, flags)) {
+        const spans = [];
+        const matches = values.matches(input, pattern, flags, spans);
+        const text = fromBytes(validUtf8(input));
+        for (const [i, match] of matches.entries()) {
             const captures = new Map();
             for (const capture of match.get('captures')) {
                 if (capture.get('name') !== null) {
@@ -919,13 +969,14 @@ class Jq {
             if (typeof result !== 'string') {
                 throw new JqError(describe(captures) + ' cannot be added to a string');
             }
-            out += values.mbSubstr(input, last, match.get('offset') - last) + result;
-            last = match.get('offset') + match.get('length');
+            const [start, end] = spans[i];
+            out += toBytes(text.slice(last, start)) + result;
+            last = end;
             if (out.length > MAX_OUTPUT) {
                 throw new LimitError('output limit reached');
             }
         }
-        return out + values.mbSubstr(input, last);
+        return out + toBytes(text.slice(last));
     }
 }
 
@@ -949,5 +1000,10 @@ class Break {
  * @param {object} cmd
  */
 export const run = (cmd) => {
-    new Jq(cmd).execute();
+    const previous = setRunning(cmd);
+    try {
+        new Jq(cmd).execute();
+    } finally {
+        setRunning(previous);
+    }
 };

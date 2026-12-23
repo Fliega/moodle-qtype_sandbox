@@ -529,7 +529,11 @@ class Parser {
             for (const [op, delta] of [['++', 1], ['--', -1]]) {
                 if (this.accept(op)) {
                     this.nesting--;
-                    return ['field', ['pre', delta, this.parsePrimary()]];
+                    const target = this.parsePrimary();
+                    if (!TARGETS.includes(target[0])) {
+                        throw this.unexpected();
+                    }
+                    return ['field', ['pre', delta, target]];
                 }
             }
             const index = this.accept('-') ? ['negate', this.parsePrimary()] : this.parsePrimary();

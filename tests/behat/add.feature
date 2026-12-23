@@ -5,7 +5,9 @@ Feature: Create and edit sandbox questions
   I need to create sandbox questions
 
   Background:
-    Given the following "users" exist:
+    Given the following config values are set as admin:
+      | isolation | inprocess | qtype_sandbox |
+    And the following "users" exist:
       | username |
       | teacher  |
     And the following "courses" exist:
@@ -37,6 +39,9 @@ Feature: Create and edit sandbox questions
       | Reference solution      | SELECT name FROM nosuchtable            |
       | id_datasetseed_0        | CREATE TABLE customers (name TEXT);     |
     Then I should see "Visible dataset: SQL error: no such table: nosuchtable"
+    And I set the field "Reference solution" to "SELECT name FROM [<b>gone</b>]"
+    And I press "Test seeds and reference solution"
+    And I should see "no such table: <b>gone</b>"
     And I set the field "Reference solution" to "SELECT name FROM customers"
     And I press "id_submitbutton"
     And I should see "Broken"

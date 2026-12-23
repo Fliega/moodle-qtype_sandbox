@@ -215,6 +215,68 @@ final class question_test extends \advanced_testcase {
     }
 
     /**
+     * Shell programs that once stopped the submission with a PHP error.
+     *
+     * @return array
+     */
+    public static function failing_program_provider(): array {
+        return [
+            'jq limit without a number' => ["jq -n 'limit([1]; 1, 2)'"],
+            'jq recursion before an operator' => ["jq -n 'def f: 1 + f; f'"],
+            'jq recursion in an array' => ["jq -n 'def f: [f]; f'"],
+            'jq deeply nested value' => ["jq -n 'reduce range(100000) as \$i (null; [.]) | length'"],
+            'jq flags that are no text' => ["jq -n '\"a\" | match(\"a\"; {})'"],
+            'awk decrement of a number' => ["echo a | awk '{ \$--1 }'"],
+            'long test expression' => ['test ' . str_repeat('! ', 20001) . 'a'],
+        ];
+    }
+
+    /**
+     * Such an answer is graded as wrong and the attempt can be finished.
+     *
+     * @dataProvider failing_program_provider
+     * @param string $program
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('failing_program_provider')]
+    public function test_failing_programs(string $program): void {
+        $question = $this->create_question('read');
+        $quba = self::start($question, 'deferredfeedback');
+        $quba->process_action(1, ['answer' => $program]);
+        $quba->finish_all_questions();
+        $this->assertSame(\question_state::$gradedwrong, $quba->get_question_state(1));
+        $this->assertEquals(0, $quba->get_question_mark(1));
+        $this->assertSame([0.0, \question_state::$gradedwrong], $question->grade_response(['answer' => $program]));
+    }
+
+    /**
+     * Question behaviours that grade automatically.
+     *
+     * @return array
+     */
+    public static function behaviour_provider(): array {
+        return ['deferredfeedback' => ['deferredfeedback'], 'deferredcbm' => ['deferredcbm'],
+            'immediatefeedback' => ['immediatefeedback'], 'interactive' => ['interactive'], 'adaptive' => ['adaptive']];
+    }
+
+    /**
+     * Without the separate process SQL answers wait for a teacher in every behaviour and the attempt gets no mark yet.
+     *
+     * @dataProvider behaviour_provider
+     * @param string $behaviour
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('behaviour_provider')]
+    public function test_no_process_in_behaviours(string $behaviour): void {
+        $question = $this->create_question('change');
+        $quba = self::start($question, $behaviour);
+        set_config('isolation', 'auto', 'qtype_sandbox');
+        set_config('pathtophp', '');
+        $quba->process_action(1, $question->get_correct_response());
+        $quba->finish_all_questions();
+        $this->assertSame(\question_state::$needsgrading, $quba->get_question_state(1));
+        $this->assertNull($quba->get_total_mark());
+    }
+
+    /**
      * When the server cannot run SQL, the attempt can be finished, waits for a teacher and is right after a regrade.
      */
     public function test_server_problem(): void {

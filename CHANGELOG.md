@@ -2,6 +2,22 @@
 
 All notable changes to the SQL and terminal sandbox question type are listed here.
 
+## 1.0.0-beta3
+
+Security release. Please update, and check the isolation setting afterwards (see `UPGRADING.md`).
+
+- SQL isolation "Automatic" runs student SQL only in the separate PHP process. If that process cannot start, the answers
+  wait for manual grading instead of running inside the web request or cron, where a slow query could not be stopped.
+  Administrators can still choose to run SQL inside the request, with a clear warning.
+- New check "SQL grading of sandbox questions" under Reports > System status. The check starts the process once instead of
+  only looking at the settings.
+- Terminal questions: the time and memory limits also apply inside long steps of `jq`, `awk`, `test` and brace expansion.
+- Terminal questions: programs that nest functions or values very deeply, or give a function a value of the wrong type, no
+  longer stop the submission with a PHP error. An unexpected error of the emulator leaves the answer for manual grading.
+- Error messages in the authoring form escape texts from the question.
+- Fixed: `jq`'s `limit` and `range` refuse values that are not numbers, and `awk` refuses `$--1`, like the real programs.
+- The browser terminal has the same limits, and both are tested with the same cases.
+
 ## 1.0.0-beta2
 
 - SQL editor: line numbers, completion of table and column names (also after an alias, and with `Ctrl+Space`).

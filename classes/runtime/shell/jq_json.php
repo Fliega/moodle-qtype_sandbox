@@ -33,6 +33,81 @@ final class jq_json {
     private const FLAGS = JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_LINE_TERMINATORS
         | JSON_INVALID_UTF8_SUBSTITUTE;
 
+    /** @var int Deepest nesting of a value that is printed or compared. */
+    public const MAX_NESTING = 1000;
+
+    /** @var command|null The running command, whose limits apply to long operations on values. */
+    private static ?command $running = null;
+
+    /**
+     * Name the command whose limits apply from now on.
+     *
+     * @param command|null $cmd
+     * @return command|null The command that was running before.
+     */
+    public static function set_running(?command $cmd): ?command {
+        $previous = self::$running;
+        self::$running = $cmd;
+        return $previous;
+    }
+
+    /**
+     * Check the limits now and then; for operations that are cheap but repeated very often.
+     *
+     * @return void
+     * @throws limit_error
+     */
+    public static function pulse(): void {
+        self::$running?->pulse();
+    }
+
+    /**
+     * Check the limits at once; for operations that copy or search a whole value.
+     *
+     * @return void
+     * @throws limit_error
+     */
+    public static function check(): void {
+        self::$running?->shell->check_time();
+    }
+
+    /**
+     * Refuse values that are nested so deeply that PHP could not release them safely.
+     *
+     * Looking at every new value would be slow, so only a random sample is checked. A value grows by one level at a time,
+     * which means that it is caught long before it becomes dangerous.
+     *
+     * @param mixed $value
+     * @return mixed The value.
+     * @throws limit_error
+     */
+    public static function guard(mixed $value): mixed {
+        if (mt_rand(0, 255) === 0) {
+            self::check_nesting($value, 0);
+        }
+        return $value;
+    }
+
+    /**
+     * Walk through a value and check how deeply it is nested.
+     *
+     * @param mixed $value
+     * @param int $depth
+     * @return void
+     * @throws limit_error
+     */
+    public static function check_nesting(mixed $value, int $depth): void {
+        if (!is_array($value) && !($value instanceof \stdClass)) {
+            return;
+        }
+        if ($depth > self::MAX_NESTING) {
+            throw new limit_error('JSON value is nested too deeply');
+        }
+        foreach ((array)$value as $item) {
+            self::check_nesting($item, $depth + 1);
+        }
+    }
+
     /**
      * Decode a sequence of JSON texts separated by white space.
      *
@@ -42,9 +117,14 @@ final class jq_json {
      */
     public static function decode_stream(string $text): \Generator {
         $pos = strspn($text, " \t\r\n");
+        $line = 1;
+        $counted = 0;
         while ($pos < strlen($text)) {
+            self::pulse();
             $length = self::scan($text, $pos);
-            yield self::decode(substr($text, $pos, $length), substr_count($text, "\n", 0, $pos) + 1);
+            $line += substr_count($text, "\n", $counted, $pos - $counted);
+            $counted = $pos;
+            yield self::decode(substr($text, $pos, $length), $line);
             $pos += $length;
             $pos += strspn($text, " \t\r\n", $pos);
         }
@@ -108,9 +188,18 @@ final class jq_json {
      * @param string $indent One level of indentation, or an empty string for compact output.
      * @param bool $sort Whether to sort object keys.
      * @param string $margin Indentation of the current level.
+     * @param int $depth Current level.
      * @return string
+     * @throws limit_error When the value is nested too deeply.
      */
-    public static function encode(mixed $value, string $indent = '', bool $sort = false, string $margin = ''): string {
+    public static function encode(
+        mixed $value,
+        string $indent = '',
+        bool $sort = false,
+        string $margin = '',
+        int $depth = 0
+    ): string {
+        self::pulse();
         if (is_int($value) || is_float($value)) {
             return self::number($value);
         }
@@ -128,11 +217,14 @@ final class jq_json {
         if ($isobject && $sort) {
             ksort($items, SORT_STRING);
         }
+        if ($depth > self::MAX_NESTING) {
+            throw new limit_error('JSON value is nested too deeply');
+        }
         $inner = $margin . $indent;
         $parts = [];
         foreach ($items as $key => $item) {
             $prefix = $isobject ? self::encode((string)$key) . ($indent === '' ? ':' : ': ') : '';
-            $parts[] = $prefix . self::encode($item, $indent, $sort, $inner);
+            $parts[] = $prefix . self::encode($item, $indent, $sort, $inner, $depth + 1);
         }
         [$open, $close] = $isobject ? ['{', '}'] : ['[', ']'];
         if ($indent === '') {
@@ -205,9 +297,15 @@ final class jq_json {
      *
      * @param mixed $a
      * @param mixed $b
+     * @param int $depth Current level.
      * @return int Negative, zero or positive.
+     * @throws limit_error When the values are nested too deeply.
      */
-    public static function compare(mixed $a, mixed $b): int {
+    public static function compare(mixed $a, mixed $b, int $depth = 0): int {
+        self::pulse();
+        if ($depth > self::MAX_NESTING + 1) {
+            throw new limit_error('JSON value is nested too deeply');
+        }
         $order = ['null' => 0, 'boolean' => 1, 'number' => 3, 'string' => 4, 'array' => 5, 'object' => 6];
         $type = self::type($a);
         $result = $order[$type] + ($a === true ? 1 : 0) <=> $order[self::type($b)] + ($b === true ? 1 : 0);
@@ -221,7 +319,7 @@ final class jq_json {
                 return strcmp($a, $b) <=> 0;
             case 'array':
                 foreach ($a as $i => $item) {
-                    $result = array_key_exists($i, $b) ? self::compare($item, $b[$i]) : 1;
+                    $result = array_key_exists($i, $b) ? self::compare($item, $b[$i], $depth + 1) : 1;
                     if ($result !== 0) {
                         return $result;
                     }
@@ -231,7 +329,7 @@ final class jq_json {
                 $akeys = self::keys($a);
                 $result = self::compare($akeys, self::keys($b));
                 foreach ($akeys as $key) {
-                    $result = $result ?: self::compare($a->$key, $b->$key);
+                    $result = $result ?: self::compare($a->$key, $b->$key, $depth + 1);
                 }
                 return $result;
         }

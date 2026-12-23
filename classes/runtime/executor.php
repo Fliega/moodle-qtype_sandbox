@@ -192,7 +192,10 @@ final class executor {
     }
 
     /**
-     * Run SQL jobs in a separate process or in this one, depending on the site settings.
+     * Run SQL jobs in a separate process.
+     *
+     * Only that process can be stopped while a query runs. When it is not available, the answers are left for manual
+     * grading. SQL runs in the web or cron process only when an administrator has chosen that explicitly.
      *
      * @param array $jobs See sqlite_runner.
      * @return array Results by job key.
@@ -205,14 +208,15 @@ final class executor {
         }
         [$timelimit, $maxrows] = self::limits();
         $isolation = get_config('qtype_sandbox', 'isolation') ?: 'auto';
-        if ($isolation !== 'inprocess' && environment::can_isolate()) {
+        $inprocess = $isolation === 'inprocess';
+        if (!$inprocess && environment::can_isolate()) {
             $results = worker_process::run($CFG->pathtophp, $jobs, $timelimit, $maxrows);
             if ($results !== null) {
                 return $results;
             }
         }
         $driver = environment::sqlite_driver();
-        if ($isolation === 'process' || $driver === null) {
+        if (!$inprocess || $driver === null) {
             $reason = $driver === null ? 'nodriver' : 'noprocess';
             return array_map(fn(): array => sqlite_runner::result(sqlite_runner::STATUS_UNAVAILABLE, $reason), $jobs);
         }
@@ -228,6 +232,10 @@ final class executor {
      *     and state (filesystem snapshot).
      */
     private static function run_shell(array $jobs): array {
+        if ($jobs) {
+            // The shell stops at its own memory limit, which has to be reached before that of PHP.
+            raise_memory_limit(MEMORY_EXTRA);
+        }
         $deadline = hrtime(true) / 1e9 + self::limits()[0];
         $results = [];
         foreach ($jobs as $key => $job) {
@@ -239,25 +247,42 @@ final class executor {
                 continue;
             }
             try {
-                $fs = self::filesystem($job['seeds']);
-            } catch (shell_error $e) {
-                $results[$key] = ['status' => sqlite_runner::STATUS_ERROR, 'reason' => 'filesystem',
-                    'detail' => $e->getMessage(), 'stage' => 'seed'] + $result;
-                continue;
+                $results[$key] = self::run_shell_job($job, $timeleft, $result);
+            } catch (\Throwable $e) {
+                // A defect of the emulator must not stop the submission, or the task that closes the attempts of a whole site.
+                debugging('The sandbox shell failed: ' . $e->getMessage(), DEBUG_DEVELOPER);
+                $results[$key] = ['status' => sqlite_runner::STATUS_UNAVAILABLE, 'reason' => 'internal'] + $result;
             }
-            $shell = new interpreter($fs, $timeleft);
-            $shell->sudo = $job['sudo'];
-            $run = $shell->run($job['sql']);
-            // The shell reports its own limits as the last line on standard error.
-            if ($run['exit'] === 124 && preg_match('/^sandbox: (.*)\n\z/m', $run['stderr'], $match)) {
-                $result['status'] = sqlite_runner::STATUS_LIMIT;
-                $result['reason'] = 'shelllimit';
-                $result['detail'] = $match[1];
-            }
-            $results[$key] = ['stdout' => $run['stdout'], 'stderr' => $run['stderr'], 'exit' => $run['exit'],
-                'state' => $fs->snapshot()] + $result;
         }
         return $results;
+    }
+
+    /**
+     * Run one shell job.
+     *
+     * @param array $job
+     * @param float $timelimit Seconds.
+     * @param array $result Result of a run without output.
+     * @return array
+     */
+    private static function run_shell_job(array $job, float $timelimit, array $result): array {
+        try {
+            $fs = self::filesystem($job['seeds']);
+        } catch (shell_error $e) {
+            return ['status' => sqlite_runner::STATUS_ERROR, 'reason' => 'filesystem', 'detail' => $e->getMessage(),
+                'stage' => 'seed'] + $result;
+        }
+        $shell = new interpreter($fs, $timelimit);
+        $shell->sudo = $job['sudo'];
+        $run = $shell->run($job['sql']);
+        // The shell reports its own limits as the last line on standard error.
+        if ($run['exit'] === 124 && preg_match('/^sandbox: (.*)\n\z/m', $run['stderr'], $match)) {
+            $result['status'] = sqlite_runner::STATUS_LIMIT;
+            $result['reason'] = 'shelllimit';
+            $result['detail'] = $match[1];
+        }
+        return ['stdout' => $run['stdout'], 'stderr' => $run['stderr'], 'exit' => $run['exit'],
+            'state' => $fs->snapshot()] + $result;
     }
 
     /**

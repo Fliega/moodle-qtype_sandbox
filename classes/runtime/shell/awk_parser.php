@@ -746,7 +746,11 @@ final class awk_parser {
             foreach (['++' => 1.0, '--' => -1.0] as $op => $delta) {
                 if ($this->accept($op)) {
                     $this->nesting--;
-                    return ['field', ['pre', $delta, $this->parse_primary()]];
+                    $target = $this->parse_primary();
+                    if (!in_array($target[0], ['var', 'field', 'index'], true)) {
+                        throw $this->unexpected();
+                    }
+                    return ['field', ['pre', $delta, $target]];
                 }
             }
             $index = $this->accept('-') ? ['negate', $this->parse_primary()] : $this->parse_primary();

@@ -5,7 +5,9 @@ Feature: Preview SQL sandbox questions
   I need to run queries in the workbench and have them graded
 
   Background:
-    Given the following "users" exist:
+    Given the following config values are set as admin:
+      | isolation | inprocess | qtype_sandbox |
+    And the following "users" exist:
       | username |
       | teacher  |
     And the following "courses" exist:

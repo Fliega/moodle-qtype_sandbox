@@ -112,10 +112,11 @@ final class awk_functions {
      *
      * @param string $text
      * @param string $search
+     * @param callable $check Throws when a limit is reached.
      * @return float Position in characters, 0 when not found.
      */
-    public static function index(string $text, string $search): float {
-        $pos = strpos($text, $search);
+    public static function index(string $text, string $search, callable $check): float {
+        $pos = command::find($text, $search, 0, $check);
         return $pos === false ? 0.0 : (float)(mb_strlen(substr($text, 0, $pos), 'UTF-8') + 1);
     }
 

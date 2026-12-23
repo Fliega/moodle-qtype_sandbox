@@ -9,7 +9,7 @@ terminal, both running entirely in their browser. When they submit, the server r
 visible dataset and against hidden edge-case datasets, and grades the result. No Jobe server, Docker host or external
 service is involved.
 
-> **Status: beta (1.0.0-beta2).** All features are complete and tested on Moodle 4.5 and 5.3. Try it on a test site or
+> **Status: beta (1.0.0-beta3).** All features are complete and tested on Moodle 4.5 and 5.3. Try it on a test site or
 > in a low-stakes quiz before using it in exams.
 
 ![SQL workbench with table explorer, highlighted query and results](docs/screenshots/sql-workbench.png)
@@ -78,8 +78,10 @@ Below each seed field of the question form:
 
 - Moodle 4.5 LTS to 5.3 (also tested against Moodle main).
 - PHP 8.1 or later with the `sqlite3` or `pdo_sqlite` extension for grading SQL questions.
-- Recommended: the path to the PHP CLI set under Site administration > Server > System paths, and `proc_open` allowed,
-  so SQL grading runs in a separate process with a hard time limit.
+- For automatic grading of SQL questions: the path to the PHP CLI set under Site administration > Server > System paths,
+  and `proc_open`, `proc_get_status`, `proc_terminate` and `proc_close` allowed. Student SQL then runs in a separate
+  process with a hard time limit. Without that process, SQL answers wait for manual grading. Terminal questions do not
+  need it.
 
 ## Installation
 
@@ -88,6 +90,7 @@ Below each seed field of the question form:
    (`public/question/type/sandbox` from Moodle 5.1).
 3. Visit Site administration > Notifications to complete the installation.
 4. Open Site administration > Plugins > Question types > SQL and terminal sandbox and check the readiness list.
+   "Process isolation" must be fine before you use SQL questions; Reports > System status shows the same check.
 
 To uninstall, use Site administration > Plugins > Plugins overview. All plugin tables, settings and preferences are
 removed. To hide the question type without uninstalling it, disable it under Site administration > Plugins >
@@ -99,7 +102,7 @@ Question types > Manage question types.
 | --- | --- | --- |
 | Default sandbox mode | SQL: write a query | Mode preselected for new questions. |
 | Default grading strategy | Weighted partial credit | Strategy preselected for new questions. |
-| SQL execution isolation | Automatic | Run student SQL in a separate PHP process when the PHP CLI is available. |
+| SQL execution isolation | Automatic | Run student SQL in a separate PHP process, or leave the answers for manual grading when it cannot start. Running inside the web request has to be chosen explicitly and is not recommended. |
 | Time limit per grading run | 5 seconds | Hard limit for one answer across all datasets. |
 | Maximum answer size | 64 KB | Longer answers are not run. |
 | Maximum seed size | 2 MB | Upper limit for each dataset. |
@@ -118,9 +121,9 @@ edited and returns the problems found and the result tables. It needs `moodle/qu
 
 ## When an answer cannot be graded
 
-If the server cannot run SQL, or a seed or the reference solution of a question fails, the answer is not marked wrong. It
-waits for manual grading, and the event "Sandbox answer could not be graded" in the logs names the reason. Fix the cause and
-regrade the attempts.
+If the server cannot run SQL or start the separate process for it, or a seed or the reference solution of a question fails,
+the answer is not marked wrong. It waits for manual grading, and the event "Sandbox answer could not be graded" in the logs
+names the reason. Fix the cause and regrade the attempts.
 
 ## Known limitations
 
@@ -128,7 +131,8 @@ regrade the attempts.
 - SQL answers cannot use `ATTACH`, `VACUUM`, `PRAGMA`, virtual tables, `zeroblob()` or `randomblob()`. Recursive queries
   need the author's permission.
 - Structural rules do not find a command whose name comes from a variable, or commands in script files the student writes.
-- Without a separate PHP process, the time limit is only checked between result rows and statements.
+- If the isolation setting is changed to run SQL inside the web request, the time limit is only checked between result rows
+  and statements. A query that works for a long time without returning a row can then block a web server process or cron.
 - SQL dialect is SQLite in the browser and on the server; the two SQLite versions should be close for identical results.
 
 ## Roadmap

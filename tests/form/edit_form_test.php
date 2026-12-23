@@ -133,4 +133,19 @@ final class edit_form_test extends \advanced_testcase {
         $this->assertSame(['referencesolution'], array_keys($errors));
         $this->assertStringContainsString('no such table: missing', $errors['referencesolution']);
     }
+
+    /**
+     * Texts of the author are escaped in the messages next to the fields, because the form shows them as HTML.
+     */
+    public function test_messages_are_escaped(): void {
+        $name = '<img src=x onerror=alert(1)>';
+        $data = (array)\test_question_maker::get_question_form_data('sandbox', 'change');
+        $data['category'] = $this->category->id . ',' . $this->category->contextid;
+        $data['datasetname'][0] = $name;
+        $data['referencesolution'] = 'UPDATE [<b>gone</b>] SET a = 1';
+        $errors = $this->form()->validation($data, []);
+        $this->assertStringContainsString(s($name), $errors['referencesolution']);
+        $this->assertStringContainsString('no such table: &lt;b&gt;gone&lt;/b&gt;', $errors['referencesolution']);
+        $this->assertStringNotContainsString('<', implode('', $errors));
+    }
 }

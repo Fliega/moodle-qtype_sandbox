@@ -54,6 +54,9 @@ final class awk {
     /** @var int Greatest number of statements one run may execute. */
     private const MAX_STATEMENTS = 3000000;
 
+    /** @var int Longest program in bytes. */
+    private const MAX_PROGRAM = 65536;
+
     /** @var int Greatest nesting of function calls. */
     private const MAX_CALLS = 200;
 
@@ -166,6 +169,9 @@ final class awk {
      */
     private function start(string $source): void {
         $cmd = $this->cmd;
+        if (strlen($source) > self::MAX_PROGRAM) {
+            throw new limit_error('awk program is too long');
+        }
         $this->program = awk_parser::parse($source);
         $this->vars = ['FS' => ' ', 'OFS' => ' ', 'RS' => "\n", 'ORS' => "\n", 'NR' => 0.0, 'FNR' => 0.0, 'SUBSEP' => "\x1c",
             'CONVFMT' => '%.6g', 'OFMT' => '%.6g', 'RSTART' => 0.0, 'RLENGTH' => -1.0, 'FILENAME' => null,
@@ -758,7 +764,7 @@ final class awk {
             '*' => $a * $b,
             '/' => $a / $b,
             '%' => fmod($a, $b),
-            default => (float)($a ** $b),
+            default => $a == 0.0 && $b < 0 ? fdiv(1, $a ** -$b) : (float)($a ** $b),
         };
     }
 
@@ -1200,7 +1206,8 @@ final class awk {
                     isset($args[2]) ? $this->to_number($values[2]) : null
                 );
             case 'index':
-                return awk_functions::index($this->to_string($values[0]), $this->to_string($values[1]));
+                $check = fn() => $this->cmd->shell->check_time();
+                return awk_functions::index($this->to_string($values[0]), $this->to_string($values[1]), $check);
             case 'sprintf':
                 return $this->format($values);
             case 'tolower':

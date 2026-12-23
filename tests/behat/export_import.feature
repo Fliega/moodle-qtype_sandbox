@@ -5,7 +5,9 @@ Feature: Export and import sandbox questions
   I need to export them to Moodle XML and import them again
 
   Background:
-    Given the following "users" exist:
+    Given the following config values are set as admin:
+      | isolation | inprocess | qtype_sandbox |
+    And the following "users" exist:
       | username |
       | teacher  |
     And the following "courses" exist:

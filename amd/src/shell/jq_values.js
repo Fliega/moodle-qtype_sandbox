@@ -24,7 +24,7 @@
 import {LimitError, MAX_OUTPUT, ShellError} from 'qtype_sandbox/shell/errors';
 import {chars} from 'qtype_sandbox/shell/command';
 import {toInteger} from 'qtype_sandbox/shell/format';
-import {compare, decode, encode, keys, type} from 'qtype_sandbox/shell/jq_json';
+import {check, checkNesting, compare, decode, encode, guard, keys, MAX_NESTING, pulse, type} from 'qtype_sandbox/shell/jq_json';
 import {lower, upper, validUtf8} from 'qtype_sandbox/shell/regex';
 import {fromBytes, ltrim, round, rtrim, strPad, toBytes, trim, utf8Chars} from 'qtype_sandbox/shell/util';
 
@@ -95,19 +95,6 @@ const whole = (value) => (Math.abs(value) < 1e15 && value === Math.floor(value) 
  * @returns {number}
  */
 export const mbLength = (text) => utf8Chars(text).length;
-
-/**
- * Characters of a string, as mb_substr counts them.
- *
- * @param {string} text
- * @param {number} start
- * @param {number|null} length
- * @returns {string}
- */
-export const mbSubstr = (text, start, length = null) => {
-    const list = utf8Chars(text);
-    return list.slice(start, length === null ? undefined : start + length).join('');
-};
 
 /**
  * Whether call() knows a function.
@@ -199,6 +186,7 @@ export const get = (value, key) => {
  * @returns {*}
  */
 export const set = (value, key, replacement) => {
+    check();
     if (isString(key) && (value === null || isObject(value))) {
         if (key !== '' && key[0] === '\0') {
             throw new JqError('Object keys must not start with a null character');
@@ -251,6 +239,27 @@ export const getPath = (value, path) => {
     return value;
 };
 
+const checkCount = (count) => {
+    pulse();
+    if (count > MAX_INDEX) {
+        throw new LimitError('array is too large');
+    }
+};
+
+const checkPath = (path) => {
+    if (path.length > MAX_NESTING) {
+        throw new LimitError('JSON value is nested too deeply');
+    }
+};
+
+const replace = (value, path, replacement) => {
+    if (!path.length) {
+        return replacement;
+    }
+    const [key, ...rest] = path;
+    return set(value, key, rest.length ? replace(get(value, key), rest, replacement) : replacement);
+};
+
 /**
  * Copy a value with the value at a path replaced.
  *
@@ -260,11 +269,14 @@ export const getPath = (value, path) => {
  * @returns {*}
  */
 export const setPath = (value, path, replacement) => {
-    if (!path.length) {
-        return replacement;
+    checkPath(path);
+    if (path.length > 4) {
+        // A long path adds many levels at once.
+        checkNesting(replacement, path.length);
+    } else {
+        guard(replacement);
     }
-    const [key, ...rest] = path;
-    return set(value, key, rest.length ? setPath(get(value, key), rest, replacement) : replacement);
+    return replace(value, path, replacement);
 };
 
 const deletePath = (value, path) => {
@@ -309,16 +321,28 @@ export const deletePaths = (value, paths) => {
         if (!Array.isArray(path)) {
             throw new JqError('Path must be specified as an array');
         }
+        checkPath(path);
+        check();
         value = deletePath(value, path);
     }
     return value;
+};
+
+const characters = (text) => {
+    checkCount(mbLength(text));
+    return chars(text);
 };
 
 const split = (text, separator) => {
     if (text === '') {
         return [];
     }
-    return separator === '' ? chars(text) : text.split(separator);
+    if (separator === '') {
+        return characters(text);
+    }
+    const parts = text.split(separator);
+    checkCount(parts.length - 2);
+    return parts;
 };
 
 const arithmetic = (op, a, b) => {
@@ -366,6 +390,7 @@ const add = (a, b) => {
 const merge = (a, b) => {
     const copy = new Map(a);
     for (const [key, value] of b) {
+        pulse();
         const old = copy.get(key) ?? null;
         copy.set(key, isObject(old) && isObject(value) ? merge(old, value) : value);
     }
@@ -685,9 +710,10 @@ const translate = (pattern, extended, dotall) => { // eslint-disable-line comple
  * @param {*} input
  * @param {*} pattern
  * @param {string} flags
+ * @param {Array} spans Receives the positions at which each match starts and ends in the decoded input.
  * @returns {Map[]}
  */
-export const matches = (input, pattern, flags) => {
+export const matches = (input, pattern, flags, spans = []) => {
     if (Array.isArray(pattern)) {
         flags += strval(pattern[1] ?? '');
         pattern = pattern[0] ?? null;
@@ -709,10 +735,15 @@ export const matches = (input, pattern, flags) => {
     }
     const text = fromBytes(validUtf8(input));
     const results = [];
+    // Position and character offset of the latest match.
+    let at = [0, 0];
     for (const m of text.matchAll(re)) {
-        const result = matchObject(text, m, names);
-        if (!flags.includes('n') || result.get('length') > 0) {
-            results.push(result);
+        check();
+        checkCount(results.length);
+        at = [m.index, charOffset(text, m.index, at)];
+        if (!flags.includes('n') || m[0] !== '') {
+            results.push(matchObject(text, m, names, at));
+            spans.push([m.index, m.index + m[0].length]);
         }
         if (!flags.includes('g')) {
             break;
@@ -723,18 +754,29 @@ export const matches = (input, pattern, flags) => {
 
 const points = (text) => [...text].length;
 
-const matchObject = (text, m, names) => {
+/**
+ * Turn a position in a string into an offset in characters, counting from a known position.
+ *
+ * @param {string} text
+ * @param {number} position
+ * @param {Array} known Position and offset in characters.
+ * @returns {number}
+ */
+const charOffset = (text, position, known) => (position >= known[0] ? known[1] + points(text.slice(known[0], position))
+    : known[1] - points(text.slice(position, known[0])));
+
+const matchObject = (text, m, names, at) => {
     const captures = [];
     for (let i = 1; i < m.length; i++) {
         const name = names[i] ?? null;
         if (m[i] === undefined) {
             captures.push(new Map([['offset', -1], ['string', null], ['length', 0], ['name', name]]));
         } else {
-            captures.push(new Map([['offset', points(text.slice(0, m.indices[i][0]))], ['length', points(m[i])],
+            captures.push(new Map([['offset', charOffset(text, m.indices[i][0], at)], ['length', points(m[i])],
                 ['string', toBytes(m[i])], ['name', name]]));
         }
     }
-    return new Map([['offset', points(text.slice(0, m.index))], ['length', points(m[0])], ['string', toBytes(m[0])],
+    return new Map([['offset', at[1]], ['length', points(m[0])], ['string', toBytes(m[0])],
         ['captures', captures]]);
 };
 
@@ -745,7 +787,7 @@ const text = (id, input, args) => { // eslint-disable-line complexity
         case 'ascii_upcase/0':
             return upper(string(input, 'cannot be uppercased'));
         case 'explode/0':
-            return chars(string(input, 'cannot be exploded')).map(codePoint);
+            return characters(string(input, 'cannot be exploded')).map(codePoint);
         case 'implode/0':
             if (!Array.isArray(input)) {
                 throw new JqError(describe(input) + ' cannot be imploded');
@@ -757,13 +799,16 @@ const text = (id, input, args) => { // eslint-disable-line complexity
             }
             return split(input, args[0]);
         case 'split/2': {
+            const spans = [];
+            matches(input, args[0], strval(args[1]) + 'g', spans);
+            const decoded = fromBytes(validUtf8(input));
             const parts = [];
             let last = 0;
-            for (const match of matches(input, args[0], strval(args[1]) + 'g')) {
-                parts.push(mbSubstr(input, last, match.get('offset') - last));
-                last = match.get('offset') + match.get('length');
+            for (const [start, end] of spans) {
+                parts.push(toBytes(decoded.slice(last, start)));
+                last = end;
             }
-            parts.push(mbSubstr(input, last));
+            parts.push(toBytes(decoded.slice(last)));
             return parts;
         }
         case 'test/2':
@@ -794,6 +839,7 @@ const text = (id, input, args) => { // eslint-disable-line complexity
 const flatten = (items, depth) => {
     const out = [];
     for (const item of items) {
+        pulse();
         if (Array.isArray(item) && depth > 0) {
             out.push(...flatten(item, depth - 1));
         } else {
@@ -810,6 +856,7 @@ const contains = (a, b) => {
     if (isString(a)) {
         return a.includes(b);
     }
+    pulse();
     const inside = (x, y) => type(x) === type(y) && contains(x, y);
     if (isObject(a)) {
         for (const [key, value] of b) {
@@ -828,8 +875,13 @@ const contains = (a, b) => {
 const indices = (input, search) => {
     const found = [];
     if (isString(input) && isString(search)) {
+        let offset = 0;
+        let counted = 0;
         for (let pos = search === '' ? -1 : input.indexOf(search); pos !== -1; pos = input.indexOf(search, pos + 1)) {
-            found.push(mbLength(input.slice(0, pos)));
+            checkCount(found.length);
+            offset += mbLength(input.slice(counted, pos));
+            counted = pos;
+            found.push(offset);
         }
         return found;
     }
@@ -839,7 +891,11 @@ const indices = (input, search) => {
     const length = Array.isArray(search) ? search.length : 1;
     search = Array.isArray(search) ? search : [search];
     for (let i = 0; i <= (length > 0 ? input.length - length : -1); i++) {
-        if (compare(input.slice(i, i + length), search) === 0) {
+        let same = 0;
+        while (same < length && compare(input[i + same], search[same]) === 0) {
+            same++;
+        }
+        if (same === length) {
             found.push(i);
         }
     }
@@ -965,7 +1021,7 @@ const general = (id, input, args) => { // eslint-disable-line complexity
         case 'fromdateiso8601/0':
             return parseDate(input);
         case 'toarray/0':
-            return Array.isArray(input) ? input : [input];
+            return Array.isArray(input) ? input : [guard(input)];
     }
     return null;
 };

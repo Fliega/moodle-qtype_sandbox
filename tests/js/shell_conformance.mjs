@@ -43,4 +43,19 @@ fixture.cases.forEach((c, i) => {
     }
 });
 process.stdout.write(`${total - failed}/${total} passed\n`);
-process.exitCode = failed ? 1 : 0;
+
+// Programs that must end at a limit, and results of the functions that check the limits.
+const shared = JSON.parse(readFileSync(new URL('../fixtures/shell_limits.json', import.meta.url), 'utf8'));
+let wrong = 0;
+for (const c of [...shared.limits, ...shared.results]) {
+    const result = new Interpreter(Filesystem.fromSeed({}), 'name' in c ? 1 : 10).run(toBytes(c.command));
+    const right = 'name' in c ? result.exit === 124 && result.stderr.startsWith('sandbox: ')
+        : result.exit === c.exit && fromBytes(result.stdout) === c.stdout;
+    if (!right) {
+        wrong++;
+        process.stdout.write(`${JSON.stringify(c)}\n  got ${JSON.stringify(result).slice(0, 300)}\n`);
+    }
+}
+const count = shared.limits.length + shared.results.length;
+process.stdout.write(`${count - wrong}/${count} limit cases passed\n`);
+process.exitCode = failed || wrong ? 1 : 0;

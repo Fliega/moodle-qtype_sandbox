@@ -400,7 +400,7 @@ class qtype_sandbox_edit_form extends question_edit_form {
         $question = question_bank::get_qtype('sandbox')->question_from_form((object)$data);
         $errors = $errors ?: author_check::find_problems($question);
         foreach ($errors as $name => $error) {
-            $this->_form->setElementError($this->error_field($name), $error);
+            $this->_form->setElementError($this->error_field($name), s($error));
         }
         $html = get_string('checkreference_desc', 'qtype_sandbox');
         if (!$errors) {
@@ -418,7 +418,7 @@ class qtype_sandbox_edit_form extends question_edit_form {
             $mistakes = author_check::find_problems($question);
         }
         foreach ($mistakes as $name => $error) {
-            $errors[$this->error_field($name)] = $error;
+            $errors[$this->error_field($name)] = s($error);
         }
         return $errors;
     }

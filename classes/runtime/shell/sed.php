@@ -192,6 +192,7 @@ final class sed {
             }
             $lines = command::lines($text);
             foreach ($lines as $i => $line) {
+                $this->cmd->pulse();
                 $this->lines[] = [$line, $i < count($lines) - 1 || str_ends_with($text, "\n") ? "\n" : ''];
             }
         }
