@@ -1,8 +1,8 @@
 blank_issues_enabled: false
 contact_links:
-  - name: Report a security problem
+  - name: Security problem
     url: https://github.com/Fliega/moodle-qtype_sandbox/security/advisories/new
-    about: Please report security problems privately, not as a public issue.
-  - name: Questions and help
-    url: https://github.com/Fliega/moodle-qtype_sandbox/blob/main/SUPPORT.md
-    about: Where to ask questions about using the sandbox question type.
+    about: Report vulnerabilities privately, never in a public issue.
+  - name: Question about installation or use
+    url: https://github.com/Fliega/moodle-qtype_sandbox/discussions
+    about: Ask questions in Discussions.

@@ -1,12 +1,17 @@
 name: Bug report
-description: Something isn't working as it should.
+description: Report behaviour that differs from the documentation.
 labels: [bug]
 body:
+  - type: markdown
+    attributes:
+      value: |
+        Do not include personal data of learners or staff, passwords or tokens.
+        Security problems are [reported privately](https://github.com/Fliega/moodle-qtype_sandbox/security/advisories/new).
   - type: textarea
     id: what
     attributes:
-      label: What happened?
-      description: What did you see, and what did you expect to see?
+      label: Description
+      description: What happened, and what did you expect instead?
     validations:
       required: true
   - type: textarea
@@ -15,32 +20,38 @@ body:
       label: Steps to reproduce
       placeholder: |
         1. Go to ...
-        2. Click ...
+        2. Select ...
         3. See ...
-    validations:
-      required: true
-  - type: input
-    id: moodle
-    attributes:
-      label: Moodle version
-      placeholder: e.g. 5.0.3
     validations:
       required: true
   - type: input
     id: plugin
     attributes:
       label: Plugin version
-      description: Site administration > Plugins > Plugins overview
-      placeholder: e.g. 0.1.0
+      description: Shown under Site administration > Plugins > Plugins overview.
+      placeholder: e.g. 1.0.0-beta3
+    validations:
+      required: true
+  - type: input
+    id: moodle
+    attributes:
+      label: Moodle version
+      placeholder: e.g. 5.3
     validations:
       required: true
   - type: input
     id: php
     attributes:
       label: PHP version and database
-      placeholder: e.g. PHP 8.3, PostgreSQL 16
-  - type: textarea
-    id: extra
+      placeholder: e.g. PHP 8.3, PostgreSQL 17
+  - type: input
+    id: browser
     attributes:
-      label: Anything else?
-      description: Error messages, screenshots, the theme you use, the Moodle App version.
+      label: Browser and theme
+      placeholder: e.g. Firefox 145, Boost
+  - type: textarea
+    id: logs
+    attributes:
+      label: Error messages
+      description: With debugging set to DEVELOPER, paste the messages here.
+      render: text

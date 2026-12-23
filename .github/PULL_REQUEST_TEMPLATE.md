@@ -1,16 +1,16 @@
 ## Summary
 
-## Linked issue
+## Related issue
 
-Closes #
+## Tested with
 
-## Moodle and PHP versions covered
+- Moodle:
+- PHP and database:
 
 ## Checklist
 
-- [ ] CI is green
-- [ ] `version.php` bumped if this goes into a release
+- [ ] Tests added or updated
 - [ ] `CHANGELOG.md` updated
-- [ ] `UPGRADING.md` updated for API or schema changes
-- [ ] New language strings added to `lang/en/qtype_sandbox.php` in alphabetical order
-- [ ] `amd/build` rebuilt if `amd/src` changed
+- [ ] `UPGRADING.md` updated for changes to an API or the database
+- [ ] Language strings added to `lang/en/qtype_sandbox.php` in alphabetical order
+- [ ] `amd/build` rebuilt after changes in `amd/src`
