@@ -1,27 +1,31 @@
 name: Feature request
-description: An idea for something the sandbox question type could do.
+description: Propose an improvement or a new feature.
 labels: [enhancement]
 body:
   - type: textarea
     id: problem
     attributes:
-      label: What would you like to do?
-      description: Describe the situation in your course and what is missing or awkward today.
+      label: Problem
+      description: Describe the situation at your organisation and what is missing today.
     validations:
       required: true
   - type: textarea
-    id: idea
+    id: proposal
     attributes:
-      label: How do you imagine it working?
+      label: Proposed solution
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
   - type: dropdown
     id: who
     attributes:
-      label: Who is it for?
+      label: Who benefits?
+      multiple: true
       options:
         - Learners
         - Teachers
         - Site administrators
-  - type: textarea
-    id: extra
-    attributes:
-      label: Anything else?
+        - Developers

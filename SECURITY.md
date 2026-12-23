@@ -2,29 +2,27 @@
 
 ## Supported versions
 
-| Version | Supported |
-| --- | --- |
-| 1.0.x | Yes |
-| 0.1.x | No |
+Security fixes are made for the latest release. SQL and terminal sandbox supports Moodle 4.5 LTS and later; see the README for the tested
+versions.
 
-The sandbox question type runs on Moodle 4.5 LTS and later.
+## Reporting a vulnerability
 
-## Reporting a problem
+Do not report security problems in public issues, discussions or pull requests. Use
+[private vulnerability reporting](https://github.com/Fliega/moodle-qtype_sandbox/security/advisories/new) instead (**Security** tab, **Report a vulnerability**).
 
-Please don't open a public issue for security problems. Report them privately through
-[GitHub security advisories](https://github.com/Fliega/moodle-qtype_sandbox/security/advisories/new)
-(the **Security** tab, then **Report a vulnerability**).
+Include the plugin version, the Moodle version, the steps to reproduce the problem and the impact you see. Leave out
+personal data, passwords and tokens.
 
-Include what you found, the Moodle and plugin versions, and the steps to reproduce it.
+## Scope
 
 Two kinds of problem matter most for this plugin. First, anything that lets student SQL or shell input touch the
 server outside the sandbox (files, other databases, PHP execution) or keep a grading run alive past the time limit.
 Second, answer leaks: if a student can see the reference solution, a hidden dataset or the expected output before the
 quiz review settings allow it, please report it here.
 
-## What happens next
+## Process
 
-- You get an acknowledgement within 5 working days.
-- The problem is confirmed, fixed and released as a new version.
-- The advisory is published after the fixed release is out (coordinated disclosure). You are credited in the release
-  notes unless you'd rather stay anonymous.
+1. Reports are acknowledged within 5 working days.
+2. The problem is confirmed and fixed, and a new version is released.
+3. The advisory is published after the fixed release is available (coordinated disclosure). Reporters are credited unless
+   they prefer to stay anonymous.
