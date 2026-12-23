@@ -39,6 +39,7 @@ const NEXTFILE = 4;
 const EXIT = 5;
 const RETURN = 6;
 const MAX_STATEMENTS = 3000000;
+const MAX_PROGRAM = 65536;
 const MAX_CALLS = 200;
 const MAX_FIELDS = 100000;
 const TARGETS = ['var', 'field', 'index'];
@@ -123,6 +124,9 @@ class Awk {
 
     start(source) {
         const cmd = this.cmd;
+        if (source.length > MAX_PROGRAM) {
+            throw new LimitError('awk program is too long');
+        }
         this.program = parse(source);
         const env = new Map();
         for (const [name, value] of cmd.shell.environment()) {

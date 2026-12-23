@@ -2,6 +2,14 @@
 
 Notes for developers and site administrators moving between versions of the SQL and terminal sandbox question type.
 
+## 1.0.0-beta3
+
+- **Check the SQL execution isolation setting.** "Automatic" no longer runs student SQL inside the web request or cron when
+  the separate PHP process is not available. SQL answers then wait for manual grading. Set the path to the PHP CLI, allow
+  `proc_open`, `proc_get_status`, `proc_terminate` and `proc_close`, and look at "SQL grading of sandbox questions" under
+  Reports > System status. Attempts that are waiting can be regraded once the check passes.
+- No database changes.
+
 ## 1.0.0-beta
 
 - No database changes.

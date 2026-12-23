@@ -27,6 +27,9 @@ namespace qtype_sandbox\runtime\shell;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 final class find {
+    /** @var int Largest number of arguments that make up an expression. */
+    private const MAX_TOKENS = 10000;
+
     /** @var string[] Tokens of the expression. */
     private array $tokens = [];
 
@@ -85,6 +88,9 @@ final class find {
         $roots = [];
         while ($args && !preg_match('/^(-.|[()!]$)/', $args[0])) {
             $roots[] = array_shift($args);
+        }
+        if (count($args) > self::MAX_TOKENS) {
+            throw new limit_error('find expression is too long');
         }
         $this->tokens = $args;
         $expression = $this->tokens ? $this->parse_or() : ['true'];
@@ -219,7 +225,7 @@ final class find {
         $known = ['-name', '-iname', '-path', '-wholename', '-ipath', '-regex', '-type', '-user', '-group', '-size', '-perm',
             '-maxdepth', '-mindepth', '-printf'];
         if (!in_array($token, $known, true)) {
-            throw new shell_error($token[0] === '-' ? "unknown predicate '" . $token . "'"
+            throw new shell_error(str_starts_with($token, '-') ? "unknown predicate '" . $token . "'"
                 : 'paths must precede expression: \'' . $token . "'");
         }
         if ($argument === null) {

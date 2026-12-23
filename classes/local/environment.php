@@ -18,6 +18,8 @@ declare(strict_types=1);
 
 namespace qtype_sandbox\local;
 
+use qtype_sandbox\runtime\sql\worker_process;
+
 /**
  * Readiness checks of the server and the bundled assets, shown on the settings page.
  *
@@ -75,9 +77,29 @@ final class environment {
     public static function can_isolate(): bool {
         global $CFG;
 
+        $needed = ['proc_open', 'proc_get_status', 'proc_terminate', 'proc_close'];
         $disabled = array_map('trim', explode(',', (string)ini_get('disable_functions')));
-        return function_exists('proc_open') && !in_array('proc_open', $disabled, true)
+        return !array_diff($needed, array_filter($needed, 'function_exists')) && !array_intersect($needed, $disabled)
             && !empty($CFG->pathtophp) && is_executable($CFG->pathtophp);
+    }
+
+    /**
+     * How SQL grading runs on this site. This starts the separate process once to see whether it works.
+     *
+     * @return array ['label' => string, 'status' => string, 'detail' => string]
+     */
+    public static function check_isolation(): array {
+        global $CFG;
+
+        if (get_config('qtype_sandbox', 'isolation') === 'inprocess') {
+            [$status, $detail] = [self::WARNING, 'checkisolationinprocess'];
+        } else if (self::can_isolate() && worker_process::run($CFG->pathtophp, [], 1, 1) !== null) {
+            [$status, $detail] = [self::OK, 'checkisolationok'];
+        } else {
+            [$status, $detail] = [self::ERROR, 'checkisolationmissing'];
+        }
+        return ['label' => get_string('checkisolation', 'qtype_sandbox'), 'status' => $status,
+            'detail' => get_string($detail, 'qtype_sandbox')];
     }
 
     /**
@@ -104,12 +126,7 @@ final class environment {
             'detail' => $driver ? get_string('checksqliteok', 'qtype_sandbox', (object)['driver' => $driver,
                 'version' => self::sqlite_version()]) : get_string('checksqlitemissing', 'qtype_sandbox'),
         ];
-        $isolate = self::can_isolate();
-        $checks[] = [
-            'label' => get_string('checkisolation', 'qtype_sandbox'),
-            'status' => $isolate ? self::OK : self::WARNING,
-            'detail' => get_string($isolate ? 'checkisolationok' : 'checkisolationmissing', 'qtype_sandbox'),
-        ];
+        $checks[] = self::check_isolation();
         $assets = self::has_browser_sqlite();
         $checks[] = [
             'label' => get_string('checkassets', 'qtype_sandbox'),

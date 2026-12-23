@@ -30,6 +30,9 @@ final class command {
     /** @var int Maximum number of lines a utility holds in memory. */
     public const MAX_LINES = 400000;
 
+    /** @var int Number of bytes a search may compare before the limits are checked again. */
+    private const MAX_COMPARISONS = 50000000;
+
     /** @var filesystem The virtual filesystem. */
     public readonly filesystem $fs;
 
@@ -295,6 +298,33 @@ final class command {
             }
         }
         return $contents;
+    }
+
+    /**
+     * Find a string in another one like strpos(), but check the limits in between when the search could take long.
+     *
+     * @param string $text
+     * @param string $search
+     * @param int $offset
+     * @param callable $check Throws when a limit is reached.
+     * @return int|false
+     */
+    public static function find(string $text, string $search, int $offset, callable $check): int|false {
+        $length = strlen($search);
+        $size = strlen($text) - $offset;
+        // In the worst case every position is compared with the whole search string.
+        if ($length < 2 || $size / 1000 * $length < self::MAX_COMPARISONS / 1000) {
+            return strpos($text, $search, $offset);
+        }
+        $window = max(1, intdiv(self::MAX_COMPARISONS, $length));
+        for ($last = strlen($text) - $length; $offset <= $last; $offset += $window) {
+            $check();
+            $pos = strpos(substr($text, $offset, $window + $length - 1), $search);
+            if ($pos !== false) {
+                return $offset + $pos;
+            }
+        }
+        return false;
     }
 
     /**

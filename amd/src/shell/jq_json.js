@@ -21,13 +21,74 @@
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-import {ShellError} from 'qtype_sandbox/shell/errors';
+import {LimitError, ShellError} from 'qtype_sandbox/shell/errors';
 import {validUtf8} from 'qtype_sandbox/shell/regex';
 import {fromBytes, isUtf8, strcmp, strPad, toBytes} from 'qtype_sandbox/shell/util';
 
+export const MAX_NESTING = 1000;
 const MAX_DEPTH = 256;
 const ESCAPES = {'"': '\\"', '\\': '\\\\', '\b': '\\b', '\f': '\\f', '\n': '\\n', '\r': '\\r', '\t': '\\t'};
 const UNESCAPES = {'"': '"', '\\': '\\', '/': '/', b: '\b', f: '\f', n: '\n', r: '\r', t: '\t'};
+
+let running = null;
+
+/**
+ * Name the command whose limits apply to long operations on values from now on.
+ *
+ * @param {object|null} cmd
+ * @returns {object|null} The command that was running before.
+ */
+export const setRunning = (cmd) => {
+    const previous = running;
+    running = cmd;
+    return previous;
+};
+
+/**
+ * Check the limits now and then; for operations that are cheap but repeated very often.
+ */
+export const pulse = () => {
+    running?.pulse();
+};
+
+/**
+ * Check the limits at once; for operations that copy or search a whole value.
+ */
+export const check = () => {
+    running?.shell.checkTime();
+};
+
+/**
+ * Walk through a value and check how deeply it is nested.
+ *
+ * @param {*} value
+ * @param {number} depth
+ */
+export const checkNesting = (value, depth) => {
+    if (!Array.isArray(value) && !(value instanceof Map)) {
+        return;
+    }
+    if (depth > MAX_NESTING) {
+        throw new LimitError('JSON value is nested too deeply');
+    }
+    for (const item of value.values()) {
+        checkNesting(item, depth + 1);
+    }
+};
+
+/**
+ * Refuse values that are nested too deeply for the server. Like there, only a random sample is checked, because a value
+ * grows by one level at a time.
+ *
+ * @param {*} value
+ * @returns {*} The value.
+ */
+export const guard = (value) => {
+    if (Math.random() < 1 / 256) {
+        checkNesting(value, 0);
+    }
+    return value;
+};
 
 /**
  * Malformed JSON text.
@@ -279,11 +340,13 @@ const scan = (text, start) => {
  */
 export function* decodeStream(text) {
     let pos = span(text, 0, ' \t\r\n');
+    let line = 1;
+    let counted = 0;
     while (pos < text.length) {
+        pulse();
         const length = scan(text, pos);
-        let line = 1;
-        for (let i = 0; i < pos; i++) {
-            line += text[i] === '\n' ? 1 : 0;
+        for (; counted < pos; counted++) {
+            line += text[counted] === '\n' ? 1 : 0;
         }
         yield decode(text.slice(pos, pos + length), line);
         pos += length;
@@ -338,9 +401,11 @@ const encodeString = (text) => {
  * @param {string} indent
  * @param {boolean} sort
  * @param {string} margin
+ * @param {number} depth Current level.
  * @returns {string}
  */
-export const encode = (value, indent = '', sort = false, margin = '') => {
+export const encode = (value, indent = '', sort = false, margin = '', depth = 0) => {
+    pulse();
     if (typeof value === 'number') {
         return number(value);
     }
@@ -358,9 +423,12 @@ export const encode = (value, indent = '', sort = false, margin = '') => {
     if (isobject && sort) {
         items = items.sort((a, b) => strcmp(a[0], b[0]));
     }
+    if (depth > MAX_NESTING) {
+        throw new LimitError('JSON value is nested too deeply');
+    }
     const inner = margin + indent;
     const parts = items.map(([key, item]) => (isobject ? encodeString(key) + (indent === '' ? ':' : ': ') : '')
-        + encode(item, indent, sort, inner));
+        + encode(item, indent, sort, inner, depth + 1));
     const [open, close] = isobject ? ['{', '}'] : ['[', ']'];
     if (indent === '') {
         return open + parts.join(',') + close;
@@ -405,9 +473,14 @@ const ORDER = {'null': 0, 'boolean': 1, number: 3, string: 4, array: 5, object: 
  *
  * @param {*} a
  * @param {*} b
+ * @param {number} depth Current level.
  * @returns {number}
  */
-export const compare = (a, b) => { // eslint-disable-line complexity
+export const compare = (a, b, depth = 0) => { // eslint-disable-line complexity
+    pulse();
+    if (depth > MAX_NESTING + 1) {
+        throw new LimitError('JSON value is nested too deeply');
+    }
     const kind = type(a);
     const left = ORDER[kind] + (a === true ? 1 : 0);
     const right = ORDER[type(b)] + (b === true ? 1 : 0);
@@ -424,7 +497,7 @@ export const compare = (a, b) => { // eslint-disable-line complexity
             return strcmp(a, b);
         case 'array':
             for (let i = 0; i < a.length; i++) {
-                const result = i < b.length ? compare(a[i], b[i]) : 1;
+                const result = i < b.length ? compare(a[i], b[i], depth + 1) : 1;
                 if (result !== 0) {
                     return result;
                 }
@@ -434,7 +507,7 @@ export const compare = (a, b) => { // eslint-disable-line complexity
             const akeys = keys(a);
             let result = compare(akeys, keys(b));
             for (const key of akeys) {
-                result = result || compare(a.get(key) ?? null, b.get(key) ?? null);
+                result = result || compare(a.get(key) ?? null, b.get(key) ?? null, depth + 1);
             }
             return result;
         }

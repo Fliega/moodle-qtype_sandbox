@@ -149,21 +149,26 @@ final class executor_test extends \advanced_testcase {
     }
 
     /**
-     * Without a usable PHP binary the automatic setting falls back, the strict one reports the server problem.
+     * Without a usable PHP binary SQL is not run at all, unless the administrator chose to run it in the request.
      */
     public function test_missing_php_binary(): void {
         $datasets = [self::dataset('')];
-        $this->use_isolation('auto', '/nonexistent/php');
         $settings = config::comparison_defaults();
-        $run = fn(): array => executor::run_answer(config::MODE_SQL_QUERY, 'SELECT 1', $datasets, $settings)[0];
-        $this->assertSame([[1]], $run()['rows']);
-        set_config('isolation', 'process', 'qtype_sandbox');
-        $result = $run();
-        $this->assertSame([sqlite_runner::STATUS_UNAVAILABLE, 'noprocess'], [$result['status'], $result['reason']]);
+        foreach (['auto', 'process'] as $isolation) {
+            foreach (['', '/nonexistent/php'] as $php) {
+                $this->use_isolation($isolation, $php);
+                [$result] = executor::run_answer(config::MODE_SQL_QUERY, 'SELECT 1', $datasets, $settings);
+                $this->assertSame([sqlite_runner::STATUS_UNAVAILABLE, 'noprocess'], [$result['status'], $result['reason']]);
+                $this->assertEmpty($result['rows'] ?? []);
+            }
+        }
+        $this->use_isolation('inprocess', '');
+        [$result] = executor::run_answer(config::MODE_SQL_QUERY, 'SELECT 1', $datasets, $settings);
+        $this->assertSame([[1]], $result['rows']);
     }
 
     /**
-     * A program that is not PHP is recognised.
+     * A program that is not PHP is recognised, and the answer is not run in this process instead.
      */
     public function test_worker_that_does_not_start(): void {
         if (!is_executable('/bin/echo')) {
@@ -177,7 +182,7 @@ final class executor_test extends \advanced_testcase {
             config::comparison_defaults()
         );
         $this->assertDebuggingCalled();
-        $this->assertSame([[1]], $results[0]['rows']);
+        $this->assertSame([sqlite_runner::STATUS_UNAVAILABLE, 'noprocess'], [$results[0]['status'], $results[0]['reason']]);
     }
 
     /**
@@ -257,11 +262,25 @@ final class executor_test extends \advanced_testcase {
     }
 
     /**
+     * An unexpected error of the shell concerns one dataset only and is a problem of the server, not of the answer.
+     */
+    public function test_unexpected_shell_error(): void {
+        $this->resetAfterTest();
+        $results = (new \ReflectionMethod(executor::class, 'run_shell'))->invoke(null, [
+            ['sql' => 'echo 1', 'seeds' => [null], 'sudo' => false],
+            ['sql' => 'echo 1', 'seeds' => [''], 'sudo' => false],
+        ]);
+        $this->assertDebuggingCalled();
+        $this->assertSame([sqlite_runner::STATUS_UNAVAILABLE, 'internal'], [$results[0]['status'], $results[0]['reason']]);
+        $this->assertSame("1\n", $results[1]['stdout']);
+    }
+
+    /**
      * Every reason has a text, and errors say where they happened.
      */
     public function test_describe(): void {
         $this->assertSame('', executor::describe(sqlite_runner::result(sqlite_runner::STATUS_OK)));
-        $reasons = ['answertoolong', 'empty', 'filesystem', 'function', 'nodriver', 'noprocess', 'noresult', 'readonly',
+        $reasons = ['answertoolong', 'empty', 'filesystem', 'function', 'internal', 'nodriver', 'noprocess', 'noresult', 'readonly',
             'recursive', 'seedtoolarge', 'shelllimit', 'sqlite', 'statement', 'timeout', 'toolarge'];
         foreach ($reasons as $reason) {
             $text = executor::describe(sqlite_runner::result(sqlite_runner::STATUS_ERROR, $reason, 'DETAIL'));

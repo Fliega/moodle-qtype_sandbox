@@ -180,6 +180,48 @@ final class shell_interpreter_test extends \basic_testcase {
     }
 
     /**
+     * Programs whose single steps take very long or nest very deeply; the browser is tested with the same file.
+     *
+     * @return array
+     */
+    public static function long_step_provider(): array {
+        $fixture = json_decode(file_get_contents(__DIR__ . '/fixtures/shell_limits.json'), true);
+        return array_column(array_map(fn(array $case): array => [$case['name'], [$case['command']]], $fixture['limits']), 1, 0) + [
+            'jq contains in strings' => ['jq -n \'("a" * 1000000) | contains("a" * 250000 + "b" + "a" * 250000)\''],
+            'jq named groups' => ['jq -n \'("a" * 400000) | [match("(?<x>a)"; "g")] | length\''],
+            'awk position of a long string' => [
+                'awk \'BEGIN { s = "a"; while (i++ < 20) s = s s; print index(s, substr(s, 1, 500000) "b") }\'',
+            ],
+        ];
+    }
+
+    /**
+     * Limits also apply inside a single step of a program.
+     *
+     * @dataProvider long_step_provider
+     * @param string $script
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('long_step_provider')]
+    public function test_limits_inside_a_step(string $script): void {
+        $start = microtime(true);
+        $result = (new interpreter(filesystem::from_seed([]), 1))->run($script);
+        $this->assertLessThan(3, microtime(true) - $start);
+        $this->assertSame(124, $result['exit'], $result['stderr']);
+        $this->assertStringStartsWith('sandbox: ', $result['stderr']);
+    }
+
+    /**
+     * Ordinary programs that use the same functions give the same results here and in the browser.
+     */
+    public function test_shared_results(): void {
+        $fixture = json_decode(file_get_contents(__DIR__ . '/fixtures/shell_limits.json'), true);
+        foreach ($fixture['results'] as $case) {
+            $result = (new interpreter(filesystem::from_seed([]), 10))->run($case['command']);
+            $this->assertSame([$case['stdout'], $case['exit']], [$result['stdout'], $result['exit']], $case['command']);
+        }
+    }
+
+    /**
      * The deadline applies to a single long-running command as well.
      */
     public function test_time_limit(): void {

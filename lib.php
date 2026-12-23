@@ -41,3 +41,12 @@ function qtype_sandbox_pluginfile($course, $cm, $context, $filearea, $args, $for
     require_once($CFG->libdir . '/questionlib.php');
     question_pluginfile($course, $context, 'qtype_sandbox', $filearea, $args, $forcedownload, $options);
 }
+
+/**
+ * Checks for the system status page.
+ *
+ * @return \core\check\check[]
+ */
+function qtype_sandbox_status_checks(): array {
+    return [new \qtype_sandbox\check\isolation()];
+}

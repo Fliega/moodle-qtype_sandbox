@@ -118,6 +118,12 @@ JQ;
     /** @var int Error code of a program that stops itself; the exit status is added. */
     private const HALT = 1000;
 
+    /** @var int Deepest nesting of expressions whose results are used by other expressions, as in a recursive function. */
+    private const MAX_NESTING = 1000;
+
+    /** @var int Longest program in bytes. */
+    private const MAX_PROGRAM = 65536;
+
     /** @var array Definitions of the library, keyed by name and number of arguments. */
     private static array $library = [];
 
@@ -142,7 +148,12 @@ JQ;
      * @return void
      */
     public static function run(command $cmd): void {
-        (new self($cmd))->execute();
+        $previous = jq_json::set_running($cmd);
+        try {
+            (new self($cmd))->execute();
+        } finally {
+            jq_json::set_running($previous);
+        }
     }
 
     /**
@@ -220,6 +231,9 @@ JQ;
         }
         if ($source === null) {
             return;
+        }
+        if (strlen($source) > self::MAX_PROGRAM) {
+            throw new limit_error('jq program is too long');
         }
         $program = jq_parser::parse($source);
         $scope = ['vars' => $variables, 'functions' => self::library()];
@@ -330,11 +344,28 @@ JQ;
     }
 
     /**
+     * Scope for an expression whose results the current expression waits for.
+     *
+     * PHP has only a small stack for generators that run each other, so their nesting is limited.
+     *
+     * @param array $scope
+     * @return array
+     * @throws limit_error When expressions are nested too deeply.
+     */
+    private static function deeper(array $scope): array {
+        $scope['depth'] = ($scope['depth'] ?? 0) + 1;
+        if ($scope['depth'] > self::MAX_NESTING) {
+            throw new limit_error('jq functions are nested too deeply');
+        }
+        return $scope;
+    }
+
+    /**
      * Evaluate a node.
      *
      * @param array $e Node.
      * @param mixed $input
-     * @param array $scope Keys vars and functions.
+     * @param array $scope Keys vars, functions and depth.
      * @param array|null $path Path of the input, or null when paths are not tracked.
      * @return \Generator Yields [value, path].
      */
@@ -345,7 +376,7 @@ JQ;
                 yield [$input, $path];
                 return;
             case 'pipe':
-                foreach ($this->evaluate($e[1], $input, $scope, $path) as [$value, $at]) {
+                foreach ($this->evaluate($e[1], $input, self::deeper($scope), $path) as [$value, $at]) {
                     yield from $this->evaluate($e[2], $value, $scope, $at);
                 }
                 return;
@@ -354,7 +385,7 @@ JQ;
                 yield from $this->evaluate($e[2], $input, $scope, $path);
                 return;
             case 'index':
-                foreach ($this->evaluate($e[1], $input, $scope, $path) as [$value, $at]) {
+                foreach ($this->evaluate($e[1], $input, self::deeper($scope), $path) as [$value, $at]) {
                     foreach ($this->values($e[2], $input, $scope) as $key) {
                         yield [jq_values::get($value, $key), $at === null ? null : array_merge($at, [$key])];
                     }
@@ -364,7 +395,7 @@ JQ;
                 yield from $this->slice($e, $input, $scope, $path);
                 return;
             case 'iterate':
-                foreach ($this->evaluate($e[1], $input, $scope, $path) as [$value, $at]) {
+                foreach ($this->evaluate($e[1], $input, self::deeper($scope), $path) as [$value, $at]) {
                     if (!is_array($value) && !($value instanceof \stdClass)) {
                         throw new jq_error('Cannot iterate over ' . jq_values::describe($value));
                     }
@@ -457,7 +488,7 @@ JQ;
             yield $e[1];
             return;
         }
-        foreach ($this->evaluate($e, $input, $scope, null) as [$value]) {
+        foreach ($this->evaluate($e, $input, self::deeper($scope), null) as [$value]) {
             yield $value;
         }
     }
@@ -488,7 +519,7 @@ JQ;
                 yield jq_values::format($e[1], $input);
                 return;
             case 'array':
-                yield $e[1] === null ? [] : iterator_to_array($this->values($e[1], $input, $scope), false);
+                yield $e[1] === null ? [] : jq_json::guard(iterator_to_array($this->values($e[1], $input, $scope), false));
                 return;
             case 'object':
                 yield from $this->construct($e[1], $input, $scope, new \stdClass());
@@ -538,7 +569,7 @@ JQ;
      * @return \Generator
      */
     private function slice(array $e, mixed $input, array $scope, ?array $path): \Generator {
-        foreach ($this->evaluate($e[1], $input, $scope, $path) as [$value, $at]) {
+        foreach ($this->evaluate($e[1], $input, self::deeper($scope), $path) as [$value, $at]) {
             foreach ($e[3] === null ? [null] : $this->values($e[3], $input, $scope) as $to) {
                 foreach ($e[2] === null ? [null] : $this->values($e[2], $input, $scope) as $from) {
                     $key = (object)['start' => $from, 'end' => $to];
@@ -560,7 +591,7 @@ JQ;
     private function alternative(array $e, mixed $input, array $scope, ?array $path): \Generator {
         $found = false;
         try {
-            foreach ($this->evaluate($e[1], $input, $scope, $path) as $result) {
+            foreach ($this->evaluate($e[1], $input, self::deeper($scope), $path) as $result) {
                 if ($result[0] !== null && $result[0] !== false) {
                     $found = true;
                     yield $result;
@@ -587,7 +618,7 @@ JQ;
      * @return \Generator
      */
     private function try(array $e, mixed $input, array $scope, ?array $path): \Generator {
-        $results = $this->evaluate($e[1], $input, $scope, $path);
+        $results = $this->evaluate($e[1], $input, self::deeper($scope), $path);
         while (true) {
             // Only errors of the body are caught, not those raised by whoever consumes the results.
             try {
@@ -620,11 +651,11 @@ JQ;
      * @return \Generator
      */
     private function fold(array $e, mixed $input, array $scope, ?array $path): \Generator {
-        foreach ($this->evaluate($e[3], $input, $scope, $path) as $state) {
+        foreach ($this->evaluate($e[3], $input, self::deeper($scope), $path) as $state) {
             foreach ($this->values($e[1], $input, $scope) as $item) {
                 foreach ($this->destructure($e[2], $item, $scope) as $bound) {
                     $next = [null, $state[1]];
-                    foreach ($this->evaluate($e[4], $state[0], $bound, $state[1]) as $next) {
+                    foreach ($this->evaluate($e[4], $state[0], self::deeper($bound), $state[1]) as $next) {
                         if ($e[0] === 'foreach' && $e[5] === null) {
                             yield $next;
                         } else if ($e[0] === 'foreach') {
@@ -695,7 +726,7 @@ JQ;
         $values = is_string($last) ? [$last] : $this->values($last, $input, $scope);
         foreach ($values as $value) {
             $text = is_string($last) ? $last : jq_values::format($format ?? 'text', $value);
-            foreach ($this->interpolate($parts, $format, $input, $scope) as $before) {
+            foreach ($this->interpolate($parts, $format, $input, self::deeper($scope)) as $before) {
                 yield $before . $text;
             }
         }
@@ -721,7 +752,7 @@ JQ;
                 throw new jq_error('Object keys must be strings');
             }
             foreach ($this->values($valuenode, $input, $scope) as $value) {
-                yield from $this->construct($items, $input, $scope, jq_values::set($object, $key, $value));
+                yield from $this->construct($items, $input, $scope, jq_values::set($object, $key, jq_json::guard($value)));
             }
         }
     }
@@ -737,7 +768,7 @@ JQ;
     private function update(array $e, mixed $input, array $scope): \Generator {
         [, $op, $target, $expression] = $e;
         $paths = [];
-        foreach ($this->evaluate($target, $input, $scope, []) as [, $path]) {
+        foreach ($this->evaluate($target, $input, self::deeper($scope), []) as [, $path]) {
             $paths[] = $path;
         }
         if ($op === '|=') {
@@ -787,7 +818,7 @@ JQ;
             return;
         }
         if ($function[0] === 'closure') {
-            yield from $this->evaluate($function[1], $input, $function[2], $path);
+            yield from $this->evaluate($function[1], $input, ['depth' => $scope['depth'] ?? 0] + $function[2], $path);
             return;
         }
         [, $params, $body] = $function[1];
@@ -795,6 +826,7 @@ JQ;
             : $function[2];
         // The function itself is visible in its body, so it can recurse.
         $inner['functions'][$id] = $function;
+        $inner['depth'] = $scope['depth'] ?? 0;
         $scopes = [$inner];
         foreach ($params as $i => $param) {
             $isvalue = $param[0] === '$';
@@ -841,7 +873,7 @@ JQ;
                 }
                 return;
             case 'path/1':
-                foreach ($this->evaluate($args[0], $input, $scope, []) as [, $at]) {
+                foreach ($this->evaluate($args[0], $input, self::deeper($scope), []) as [, $at]) {
                     yield [$at, $path === null ? null : $this->no_path(['call'], $at)];
                 }
                 return;
@@ -855,10 +887,17 @@ JQ;
                 return;
             case 'limit/2':
                 foreach ($this->values($args[0], $input, $scope) as $count) {
+                    if ($count === true) {
+                        // Like the real program, which finds that true is not zero and does not count.
+                        $count = INF;
+                    } else if ($count !== null && $count !== false) {
+                        // Anything but a number is refused like in the real program, which counts down.
+                        jq_values::binary('-', $count, 1);
+                    }
                     if ($count <= 0) {
                         continue;
                     }
-                    foreach ($this->evaluate($args[1], $input, $scope, $path) as $result) {
+                    foreach ($this->evaluate($args[1], $input, self::deeper($scope), $path) as $result) {
                         yield $result;
                         if (--$count <= 0) {
                             break;
@@ -910,12 +949,17 @@ JQ;
             case 'sub/3':
                 foreach ($this->values($args[2], $input, $scope) as $flags) {
                     foreach ($this->values($args[0], $input, $scope) as $pattern) {
-                        yield $this->substitute($pattern, $args[1], (string)$flags, $input, $scope);
+                        yield $this->substitute($pattern, $args[1], jq_values::flags($flags), $input, $scope);
                     }
                 }
                 return;
             case 'range/3':
                 foreach ($this->arguments($args, $input, $scope) as [$from, $to, $step]) {
+                    foreach ([$from, $to, $step] as $bound) {
+                        if (!is_int($bound) && !is_float($bound)) {
+                            throw new jq_error('Range bounds must be numeric');
+                        }
+                    }
                     for ($i = $from; $step > 0 ? $i < $to : ($step < 0 && $i > $to); $i += $step) {
                         $this->cmd->pulse();
                         yield $i;
@@ -982,7 +1026,7 @@ JQ;
             if ($i > 0 && jq_json::compare($items[$i - 1][0], $value) === 0) {
                 $groups[count($groups) - 1][] = $item;
             } else {
-                $groups[] = [$item];
+                $groups[] = [jq_json::guard($item)];
             }
         }
         return $groups;
@@ -1001,7 +1045,10 @@ JQ;
     private function substitute(mixed $pattern, array $replacement, string $flags, mixed $input, array $scope): string {
         $out = '';
         $last = 0;
-        foreach (jq_values::matches($input, $pattern, $flags) as $match) {
+        $spans = [];
+        $matches = jq_values::matches($input, $pattern, $flags, $spans);
+        $input = regex::valid_utf8($input);
+        foreach ($matches as $i => $match) {
             $captures = new \stdClass();
             foreach ($match->captures as $capture) {
                 if ($capture->name !== null) {
@@ -1012,12 +1059,13 @@ JQ;
             if (!is_string($new)) {
                 throw new jq_error(jq_values::describe($captures) . ' cannot be added to a string');
             }
-            $out .= mb_substr($input, $last, $match->offset - $last, 'UTF-8') . $new;
-            $last = $match->offset + $match->length;
+            [$start, $end] = $spans[$i];
+            $out .= substr($input, $last, $start - $last) . $new;
+            $last = $end;
             if (strlen($out) > interpreter::MAX_OUTPUT) {
                 throw new limit_error('output limit reached');
             }
         }
-        return $out . mb_substr($input, $last, null, 'UTF-8');
+        return $out . substr($input, $last);
     }
 }

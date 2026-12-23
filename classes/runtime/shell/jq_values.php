@@ -143,6 +143,7 @@ final class jq_values {
      * @throws jq_error When the value cannot be changed this way.
      */
     public static function set(mixed $value, mixed $key, mixed $new): mixed {
+        jq_json::check();
         if (is_string($key) && ($value === null || $value instanceof \stdClass)) {
             if ($key !== '' && $key[0] === "\0") {
                 throw new jq_error('Object keys must not start with a null character');
@@ -201,13 +202,46 @@ final class jq_values {
      * @param array $path
      * @param mixed $new
      * @return mixed
+     * @throws limit_error When the result would be nested too deeply.
      */
     public static function set_path(mixed $value, array $path, mixed $new): mixed {
+        if (count($path) > 4) {
+            // A long path adds many levels at once.
+            jq_json::check_nesting($new, count($path));
+        } else {
+            jq_json::guard($new);
+        }
+        self::check_path($path);
+        return self::replace($value, $path, $new);
+    }
+
+    /**
+     * Copy a value with the value at a path replaced, one level per call.
+     *
+     * @param mixed $value
+     * @param array $path
+     * @param mixed $new
+     * @return mixed
+     */
+    private static function replace(mixed $value, array $path, mixed $new): mixed {
         if (!$path) {
             return $new;
         }
         $key = array_shift($path);
-        return self::set($value, $key, $path ? self::set_path(self::get($value, $key), $path, $new) : $new);
+        return self::set($value, $key, $path ? self::replace(self::get($value, $key), $path, $new) : $new);
+    }
+
+    /**
+     * Refuse paths that lead deeper than values may be nested.
+     *
+     * @param array $path
+     * @return void
+     * @throws limit_error
+     */
+    private static function check_path(array $path): void {
+        if (count($path) > jq_json::MAX_NESTING) {
+            throw new limit_error('JSON value is nested too deeply');
+        }
     }
 
     /**
@@ -224,6 +258,8 @@ final class jq_values {
             if (!is_array($path)) {
                 throw new jq_error('Path must be specified as an array');
             }
+            self::check_path($path);
+            jq_json::check();
             $value = self::delete_path($value, $path);
         }
         return $value;
@@ -392,6 +428,7 @@ final class jq_values {
     private static function merge(\stdClass $a, \stdClass $b): \stdClass {
         $copy = clone $a;
         foreach ((array)$b as $key => $value) {
+            jq_json::pulse();
             $key = (string)$key;
             $old = $copy->$key ?? null;
             $copy->$key = $old instanceof \stdClass && $value instanceof \stdClass ? self::merge($old, $value) : $value;
@@ -410,7 +447,56 @@ final class jq_values {
         if ($text === '') {
             return [];
         }
-        return $separator === '' ? command::chars($text) : explode($separator, $text);
+        if ($separator === '') {
+            return self::characters($text);
+        }
+        $parts = [];
+        $last = 0;
+        while (($pos = self::find($text, $separator, $last)) !== false) {
+            self::check_count(count($parts));
+            $parts[] = substr($text, $last, $pos - $last);
+            $last = $pos + strlen($separator);
+        }
+        $parts[] = substr($text, $last);
+        return $parts;
+    }
+
+    /**
+     * Split a string into characters.
+     *
+     * @param string $text
+     * @return string[]
+     * @throws limit_error When there are too many.
+     */
+    private static function characters(string $text): array {
+        self::check_count(mb_strlen($text, 'UTF-8'));
+        return command::chars($text);
+    }
+
+    /**
+     * Check the limits while an array is built.
+     *
+     * @param int $count Number of elements.
+     * @return void
+     * @throws limit_error
+     */
+    private static function check_count(int $count): void {
+        jq_json::pulse();
+        if ($count > self::MAX_INDEX) {
+            throw new limit_error('array is too large');
+        }
+    }
+
+    /**
+     * Find a string in another one within the time limit.
+     *
+     * @param string $text
+     * @param string $search
+     * @param int $offset
+     * @return int|false
+     */
+    private static function find(string $text, string $search, int $offset = 0): int|false {
+        return command::find($text, $search, $offset, fn() => jq_json::check());
     }
 
     /**
@@ -462,7 +548,7 @@ final class jq_values {
      */
     public static function call(string $id, mixed $input, array $args): array {
         if ($id === 'match/2') {
-            return self::matches($input, $args[0], (string)$args[1]);
+            return self::matches($input, $args[0], self::flags($args[1]));
         }
         $name = strstr($id, '/', true);
         $math = self::math($name, $input, $args);
@@ -531,7 +617,7 @@ final class jq_values {
             case 'ascii_upcase/0':
                 return regex::upper(self::string($input, 'cannot be uppercased'));
             case 'explode/0':
-                return array_map(fn($c): int => mb_ord($c, 'UTF-8'), command::chars(self::string($input, 'cannot be exploded')));
+                return array_map(fn($c): int => mb_ord($c, 'UTF-8'), self::characters(self::string($input, 'cannot be exploded')));
             case 'implode/0':
                 if (!is_array($input)) {
                     throw new jq_error(self::describe($input) . ' cannot be imploded');
@@ -543,16 +629,19 @@ final class jq_values {
                 }
                 return self::split($input, $args[0]);
             case 'split/2':
+                $spans = [];
+                self::matches($input, $args[0], self::flags($args[1]) . 'g', $spans);
+                $input = regex::valid_utf8($input);
                 $parts = [];
                 $last = 0;
-                foreach (self::matches($input, $args[0], $args[1] . 'g') as $match) {
-                    $parts[] = mb_substr($input, $last, $match->offset - $last, 'UTF-8');
-                    $last = $match->offset + $match->length;
+                foreach ($spans as [$start, $end]) {
+                    $parts[] = substr($input, $last, $start - $last);
+                    $last = $end;
                 }
-                $parts[] = mb_substr($input, $last, null, 'UTF-8');
+                $parts[] = substr($input, $last);
                 return $parts;
             case 'test/2':
-                return (bool)self::matches($input, $args[0], (string)$args[1]);
+                return (bool)self::matches($input, $args[0], self::flags($args[1]));
             case 'startswith/1':
             case 'endswith/1':
                 if (!is_string($input) || !is_string($args[0])) {
@@ -700,7 +789,7 @@ final class jq_values {
                 return $time !== false ? $time
                     : throw new jq_error('date ' . jq_json::encode($input) . ' does not match format "%Y-%m-%dT%H:%M:%SZ"');
             case 'toarray/0':
-                return is_array($input) ? $input : [$input];
+                return is_array($input) ? $input : [jq_json::guard($input)];
         }
         return null;
     }
@@ -715,6 +804,7 @@ final class jq_values {
     private static function flatten(array $items, float $depth): array {
         $out = [];
         foreach ($items as $item) {
+            jq_json::pulse();
             if (is_array($item) && $depth > 0) {
                 array_push($out, ...self::flatten($item, $depth - 1));
             } else {
@@ -737,8 +827,9 @@ final class jq_values {
             throw new jq_error(self::describe($a) . ' and ' . self::describe($b) . ' cannot have their containment checked');
         }
         if (is_string($a)) {
-            return str_contains($a, $b);
+            return $b === '' || self::find($a, $b) !== false;
         }
+        jq_json::pulse();
         $inside = fn(mixed $x, mixed $y): bool => jq_json::type($x) === jq_json::type($y) && self::contains($x, $y);
         if ($a instanceof \stdClass) {
             foreach ((array)$b as $key => $value) {
@@ -754,7 +845,11 @@ final class jq_values {
         foreach ($b as $wanted) {
             $found = false;
             foreach ($a as $item) {
-                $found = $found || $inside($item, $wanted);
+                jq_json::pulse();
+                $found = $inside($item, $wanted);
+                if ($found) {
+                    break;
+                }
             }
             if (!$found) {
                 return false;
@@ -775,8 +870,13 @@ final class jq_values {
         $found = [];
         if (is_string($input) && is_string($search)) {
             $pos = 0;
-            while ($search !== '' && ($pos = strpos($input, $search, $pos)) !== false) {
-                $found[] = mb_strlen(substr($input, 0, $pos), 'UTF-8');
+            $chars = 0;
+            $counted = 0;
+            while ($search !== '' && ($pos = self::find($input, $search, $pos)) !== false) {
+                self::check_count(count($found));
+                $chars += mb_strlen(substr($input, $counted, $pos - $counted), 'UTF-8');
+                $counted = $pos;
+                $found[] = $chars;
                 $pos++;
             }
             return $found;
@@ -787,11 +887,25 @@ final class jq_values {
         $length = is_array($search) ? count($search) : 1;
         $search = is_array($search) ? $search : [$search];
         for ($i = 0; $length > 0 && $i <= count($input) - $length; $i++) {
-            if (jq_json::compare(array_slice($input, $i, $length), $search) === 0) {
+            $same = 0;
+            while ($same < $length && jq_json::compare($input[$i + $same], $search[$same]) === 0) {
+                $same++;
+            }
+            if ($same === $length) {
                 $found[] = $i;
             }
         }
         return $found;
+    }
+
+    /**
+     * Flags of a regular expression as a string. Values that cannot be flags become text that is refused later.
+     *
+     * @param mixed $value
+     * @return string
+     */
+    public static function flags(mixed $value): string {
+        return is_array($value) || $value instanceof \stdClass ? jq_json::encode($value) : (string)$value;
     }
 
     /**
@@ -800,12 +914,13 @@ final class jq_values {
      * @param mixed $input
      * @param mixed $pattern A pattern, or [pattern, flags].
      * @param string $flags Letters g, i, x, s, n and l.
+     * @param array $spans Receives the offsets in bytes at which each match starts and ends in the valid UTF-8 input.
      * @return \stdClass[]
      * @throws jq_error When the pattern or a flag is invalid.
      */
-    public static function matches(mixed $input, mixed $pattern, string $flags): array {
+    public static function matches(mixed $input, mixed $pattern, string $flags, array &$spans = []): array {
         if (is_array($pattern)) {
-            $flags .= (string)($pattern[1] ?? '');
+            $flags .= self::flags($pattern[1] ?? '');
             $pattern = $pattern[0] ?? null;
         }
         if (!is_string($input) || !is_string($pattern)) {
@@ -819,32 +934,62 @@ final class jq_values {
             . (strpbrk($flags, 'sp') !== false ? 's' : '');
         $escaped = (string)preg_replace('/\\\\.(*SKIP)(*FAIL)|\//s', '\/', $pattern);
         $input = regex::valid_utf8($input);
-        $capture = PREG_OFFSET_CAPTURE | PREG_SET_ORDER | PREG_UNMATCHED_AS_NULL;
-        $count = @preg_match_all('/' . $escaped . '/' . $modifiers, $input, $sets, $capture);
-        if ($count === false) {
+        $results = [];
+        $spans = [];
+        // Byte and character offset of the latest match.
+        $at = [0, 0];
+        $collect = function (array $set) use ($input, $flags, &$results, &$spans, &$at): string {
+            jq_json::check();
+            self::check_count(count($results));
+            $start = $set[0][1];
+            $at = [$start, self::char_offset($input, $start, $at)];
+            if (!str_contains($flags, 'n') || $set[0][0] !== '') {
+                $results[] = self::match_object($input, $set, $at);
+                $spans[] = [$start, $start + strlen($set[0][0])];
+            }
+            return '';
+        };
+        // Handling one match after the other keeps the time and memory of a pattern with many matches within the limits.
+        $done = @preg_replace_callback(
+            '/' . $escaped . '/' . $modifiers,
+            $collect,
+            $input,
+            str_contains($flags, 'g') ? -1 : 1,
+            $count,
+            PREG_OFFSET_CAPTURE | PREG_UNMATCHED_AS_NULL
+        );
+        if ($done === null) {
             throw preg_last_error() === PREG_INTERNAL_ERROR ? new jq_error($pattern . ' (at offset 0) is not a valid regex')
                 : new limit_error('regular expression is too complex');
         }
-        $results = [];
-        foreach (str_contains($flags, 'g') ? $sets : array_slice($sets, 0, 1) as $set) {
-            $result = self::match_object($input, $set);
-            if (!str_contains($flags, 'n') || $result->length > 0) {
-                $results[] = $result;
-            }
-        }
         return $results;
+    }
+
+    /**
+     * Turn an offset in bytes into one in characters, counting from a known position.
+     *
+     * @param string $input
+     * @param int $offset
+     * @param array $known Offset in bytes and in characters.
+     * @return int
+     */
+    private static function char_offset(string $input, int $offset, array $known): int {
+        [$byte, $char] = $known;
+        return $offset >= $byte ? $char + mb_strlen(substr($input, $byte, $offset - $byte), 'UTF-8')
+            : $char - mb_strlen(substr($input, $offset, $byte - $offset), 'UTF-8');
     }
 
     /**
      * Build a match object.
      *
      * @param string $input
-     * @param array $set One set from preg_match_all().
+     * @param array $set Groups of one match with their offsets.
+     * @param array $at Offset of the match in bytes and in characters.
      * @return \stdClass
      */
-    private static function match_object(string $input, array $set): \stdClass {
+    private static function match_object(string $input, array $set, array $at): \stdClass {
         $describe = fn(array $group): array => [
-            'offset' => mb_strlen(substr($input, 0, $group[1]), 'UTF-8'),
+            'offset' => self::char_offset($input, $group[1], $at),
             'length' => mb_strlen($group[0], 'UTF-8'),
             'string' => $group[0],
         ];

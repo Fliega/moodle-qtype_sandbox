@@ -974,20 +974,76 @@ final class interpreter {
      * @throws shell_error
      */
     private function test(array $args): bool {
+        return $this->test_range($args, 0, count($args));
+    }
+
+    /**
+     * Evaluate a part of a test expression.
+     *
+     * An expression can have many thousand operands, so this works through them in a loop and does not copy them.
+     *
+     * @param string[] $args
+     * @param int $from
+     * @param int $to Offset after the last argument.
+     * @return bool
+     * @throws shell_error
+     */
+    private function test_range(array $args, int $from, int $to): bool {
+        // Operators whose right side is still being evaluated, as [operator, value of the left side].
+        $open = [];
+        $next = ['-o' => -1, '-a' => -1];
+        while (true) {
+            if ($from < $to && $args[$from] === '!') {
+                $open[] = ['!', false];
+                $from++;
+                continue;
+            }
+            $found = null;
+            foreach (['-o', '-a'] as $logical) {
+                if ($from < $to && $args[$from] === $logical) {
+                    // The first argument is a text to compare, not an operator.
+                    continue;
+                }
+                if ($next[$logical] <= $from) {
+                    $pos = $from + 1;
+                    while ($pos < $to && $args[$pos] !== $logical) {
+                        $pos++;
+                    }
+                    $next[$logical] = $pos;
+                }
+                if ($next[$logical] < $to) {
+                    $found = $logical;
+                    break;
+                }
+            }
+            if ($found === null) {
+                break;
+            }
+            $open[] = [$found, $this->test_range($args, $from, $next[$found])];
+            $from = $next[$found] + 1;
+        }
+        $result = $this->test_simple(array_slice($args, $from, min(4, max(0, $to - $from))));
+        foreach (array_reverse($open) as [$logical, $left]) {
+            $result = match ($logical) {
+                '!' => !$result,
+                '-o' => $left || $result,
+                default => $left && $result,
+            };
+        }
+        return $result;
+    }
+
+    /**
+     * Evaluate a test expression without logical operators.
+     *
+     * @param string[] $args
+     * @return bool
+     * @throws shell_error
+     */
+    private function test_simple(array $args): bool {
         $n = count($args);
         if ($n === 0) {
             return false;
-        }
-        if ($args[0] === '!') {
-            return !$this->test(array_slice($args, 1));
-        }
-        foreach (['-o', '-a'] as $logical) {
-            $pos = array_search($logical, $args, true);
-            if ($pos !== false && $pos > 0) {
-                $left = $this->test(array_slice($args, 0, (int)$pos));
-                $right = $this->test(array_slice($args, (int)$pos + 1));
-                return $logical === '-o' ? ($left || $right) : ($left && $right);
-            }
         }
         if ($n === 1) {
             return $args[0] !== '';
@@ -1207,11 +1263,12 @@ final class interpreter {
      * @return array List of segment lists.
      */
     private function brace_expand(array $segments): array {
+        $this->check_time();
         foreach ($segments as $i => $seg) {
             if ($seg['k'] !== 'lit' || $seg['q']) {
                 continue;
             }
-            [$start, $end, $options] = self::brace_options($seg['v']);
+            [$start, $end, $options] = $this->brace_options($seg['v']);
             if ($options === null) {
                 continue;
             }
@@ -1237,8 +1294,9 @@ final class interpreter {
      * @param string $text
      * @return array [offset, offset behind the closing brace, alternatives or null when there is none]
      */
-    private static function brace_options(string $text): array {
+    private function brace_options(string $text): array {
         for ($start = strpos($text, '{'); $start !== false; $start = strpos($text, '{', $start + 1)) {
+            $this->check_time();
             $depth = 0;
             $options = [''];
             for ($i = $start; $i < strlen($text); $i++) {
