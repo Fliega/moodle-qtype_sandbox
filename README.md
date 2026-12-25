@@ -22,7 +22,7 @@ host or external service is involved.
 On submission, the server runs the answer against the visible dataset and against hidden datasets with edge cases, and
 grades the result. What the browser shows is never used for grading.
 
-> **Status:** This is a beta release (1.0.0-beta3), tested on Moodle 4.5 to 5.3. Test it on a staging site or in a
+> **Status:** This is a beta release (1.0.0-beta4), tested on Moodle 4.5 to 5.3. Test it on a staging site or in a
 > low-stakes quiz before using it in exams.
 
 ## Features
@@ -80,7 +80,7 @@ grades the result. What the browser shows is never used for grading.
 | Moodle | 4.5 LTS to 5.3 LTS |
 | PHP | 8.1 or later, as required by the Moodle release |
 | Databases | PostgreSQL and MariaDB (tested) |
-| Release | 1.0.0-beta3 (beta) |
+| Release | 1.0.0-beta4 (beta) |
 | Dependencies | No other plugins. sql.js 1.17.0 (MIT) is included. |
 
 Grading SQL questions has additional server requirements. Terminal questions do not need them.

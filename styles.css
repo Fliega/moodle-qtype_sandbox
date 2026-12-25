@@ -7,6 +7,11 @@ textarea.qsb-code,
     tab-size: 4;
 }
 
+/* The question is a flex item: without this, a long line of code widens the page instead of scrolling in its box. */
+.que.sandbox > .content {
+    min-width: 0;
+}
+
 .qsb-workbench > * {
     margin-bottom: 0.75rem;
 }

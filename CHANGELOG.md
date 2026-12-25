@@ -2,6 +2,10 @@
 
 All notable changes to the SQL and terminal sandbox question type are listed here.
 
+## 1.0.0-beta4
+
+- Layout: a long line of code scrolls inside its box and no longer widens the page of a quiz.
+
 ## 1.0.0-beta3
 
 Security release. Please update, and check the isolation setting afterwards (see `UPGRADING.md`).
