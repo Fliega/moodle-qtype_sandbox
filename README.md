@@ -98,7 +98,7 @@ grading.
 | --- | --- |
 | Unit tests | 2,034 tests with 4,846 checks, on Moodle 4.5 (PostgreSQL) and 5.3 (PostgreSQL, MariaDB) |
 | Browser tests | 18 scenarios with 255 steps in Chrome on Moodle 5.3 |
-| Shell and SQL engine | 1,612 commands compared with the output of bash, the GNU tools and jq, in PHP and in JavaScript, and 91 further checks of the browser code |
+| Shell and SQL engine | 1,612 commands compared with the output of bash, the GNU tools and jq, in PHP and in JavaScript, and 104 further checks of the browser code |
 | Trial with realistic data | 300 students, 12 questions of all modes and grading strategies, two quizzes with 300 attempts each: 7,200 marks compared with a separate calculation, 384 answers in eight question behaviours, regrading, backup and two restores, copy, course reset, deletion of personal data |
 | Load | 60 students finish a quiz of 12 questions at the same moment: all graded after 7 seconds |
 | Security | 45 hostile SQL answers and more than 100 hostile terminal answers (files of the server, endless loops, very large output), broken answers sent directly to the site, and the web service called by every role |
