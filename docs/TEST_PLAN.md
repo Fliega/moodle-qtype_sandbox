@@ -83,6 +83,9 @@ Cases marked (automatic) are also covered by one of these tests. Try them by han
 - [ ] TP-09 Open a review and an attempt with 390 pixels width. Long lines scroll inside their box, not the page.
 - [ ] TP-10 The same pages in the dark theme. Editor, terminal, results and test report are readable.
 - [ ] TP-11 Look at the browser console on the attempt, the review and the form. No errors of the plugin.
+- [ ] TP-82 On Moodle 4.5, open an attempt, a review, the form and the settings with 390 and with 1366 pixels width. No
+  text such as "differs" is visible next to a marked line, each *Load file* button stands alone, and "Ready" and "Action
+  needed" are green and red.
 
 ## SQL workbench, as a student
 

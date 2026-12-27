@@ -22,6 +22,9 @@ Released on 2026-12-26.
 - A comment at the end of a line inside a verification query joined the words of two lines.
 - Answers filled in with *Use* in the history or *Add last command to answer* were not saved automatically by the quiz
   until the student typed something. If the browser was closed before, they were lost.
+- On Moodle 4.5, texts for screen readers were visible in results and in the test report, a second file field stood next
+  to *Load file*, the readiness list in the settings had no colours, and the editor had no background of its own. These
+  pages look the same as on Moodle 5.3 now.
 
 ## 1.0.0-beta4
 

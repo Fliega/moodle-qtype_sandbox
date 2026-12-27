@@ -103,8 +103,8 @@ textarea.qsb-code,
 
 /* Browser sandbox: toolbar, results, terminal and editor. Colours follow Bootstrap tokens, so the site theme and dark mode apply. */
 .qsb-workbench {
-    --qsb-surface: var(--bs-body-bg);
-    --qsb-text: var(--bs-body-color);
+    --qsb-surface: var(--bs-body-bg, #fff);
+    --qsb-text: var(--bs-body-color, #1d2125);
 
     --qsb-term-bg: #1d2125;
     --qsb-term-text: #e6e6e6;
@@ -235,11 +235,11 @@ textarea.qsb-code,
 
 /* Completion list of table and column names. */
 .qsb-complete {
-    background-color: var(--bs-body-bg);
+    background-color: var(--bs-body-bg, #fff);
     border: 1px solid var(--bs-border-color, #dee2e6);
     border-radius: 0.375rem;
     box-shadow: 0 0.25rem 0.75rem rgba(0, 0, 0, 0.15);
-    color: var(--bs-body-color);
+    color: var(--bs-body-color, #1d2125);
     font-family: SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
     font-size: 0.8125em;
     margin: 0;
@@ -413,4 +413,54 @@ th[aria-sort="descending"] .qsb-sort::after {
     .qsb-terminal-output {
         scroll-behavior: auto;
     }
+}
+
+/*
+ * Classes of Bootstrap 5 that Moodle 4.5 does not have. Later versions define them with more weight, so nothing changes there.
+ */
+
+.qsb-workbench .visually-hidden,
+.qsb-report .visually-hidden,
+input.qsb-picker {
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+.qsb-workbench .visually-hidden:not(caption),
+.qsb-report .visually-hidden:not(caption),
+input.qsb-picker {
+    position: absolute;
+}
+
+.qsb-workbench .text-body-secondary,
+.qsb-report .text-body-secondary,
+.qsb-readiness .text-body-secondary,
+.qsb-note.text-body-secondary,
+p.qsb-checking {
+    color: var(--bs-secondary-color, rgba(29, 33, 37, 0.75));
+}
+
+.qsb-workbench .fw-bold {
+    font-weight: 700;
+}
+
+.qsb-readiness .text-bg-success {
+    color: #fff;
+    background-color: var(--bs-success, #357a32);
+}
+
+.qsb-readiness .text-bg-warning {
+    color: #000;
+    background-color: var(--bs-warning, #f0ad4e);
+}
+
+.qsb-readiness .text-bg-danger {
+    color: #fff;
+    background-color: var(--bs-danger, #ca3120);
 }

@@ -141,7 +141,7 @@ class AuthorTools {
             return;
         }
         const pending = new Pending('qtype_sandbox/check');
-        target.replaceChildren(element('p', 'text-body-secondary', this.str.uichecking));
+        target.replaceChildren(element('p', 'qsb-checking text-body-secondary', this.str.uichecking));
         target.setAttribute('aria-busy', 'true');
         try {
             const result = await request('qtype_sandbox_run_reference', {
@@ -226,7 +226,7 @@ class AuthorTools {
      * @returns {HTMLElement}
      */
     uploadButton(label, accept, onText, near) {
-        const picker = element('input', 'visually-hidden');
+        const picker = element('input', 'qsb-picker visually-hidden');
         picker.type = 'file';
         picker.accept = accept;
         picker.tabIndex = -1;
