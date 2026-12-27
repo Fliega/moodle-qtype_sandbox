@@ -2,6 +2,12 @@
 
 All notable changes to the SQL and terminal sandbox question type are listed here.
 
+## 1.0.0
+
+Released on 2026-12-27. First stable version. The code is the same as in 1.0.0-beta5.
+
+- All browser tests also run in Firefox now.
+
 ## 1.0.0-beta5
 
 Released on 2026-12-26.

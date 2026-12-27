@@ -26,8 +26,8 @@
 defined('MOODLE_INTERNAL') || die();
 
 $plugin->component = 'qtype_sandbox';
-$plugin->version = 2026122600;
+$plugin->version = 2026122702;
 $plugin->requires = 2024100700;
 $plugin->supported = [405, 503];
-$plugin->maturity = MATURITY_BETA;
-$plugin->release = '1.0.0-beta5';
+$plugin->maturity = MATURITY_STABLE;
+$plugin->release = '1.0.0';

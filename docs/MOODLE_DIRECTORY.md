@@ -10,10 +10,6 @@ Beta question type for SQL and Linux command line exercises in the Moodle quiz, 
 
 ## Description
 
-### Status: beta
-
-This is version 1.0.0-beta3. Try it on a test site or in a quiz with little weight before you use it in an exam.
-
 ### The problem
 
 Whether a student can write a JOIN shows when the query runs. The same is true of a pipeline with grep and awk. Many schools and universities cannot offer such tasks in a quiz, because running code usually means setting up and securing another machine. Marking queries by reading them takes hours, and small differences in style make it unfair.
