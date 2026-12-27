@@ -152,6 +152,14 @@ final class question_test extends \advanced_testcase {
             get_string('regradevariables', 'qtype_sandbox'),
             $other->validate_can_regrade_with_other_version($question)
         );
+        $reason = get_string('regradeanswertype', 'qtype_sandbox');
+        $command = $this->create_question('read');
+        $value = $this->create_question('read', ['cliresponse' => 'value']);
+        $this->assertSame($reason, $command->validate_can_regrade_with_other_version($this->create_question('change')));
+        $this->assertSame($reason, $command->validate_can_regrade_with_other_version($value));
+        $this->assertSame($reason, $value->validate_can_regrade_with_other_version($command));
+        $renamed = $this->create_question('read', ['name' => 'New name', 'referencesolution' => 'cat a b']);
+        $this->assertNull($command->validate_can_regrade_with_other_version($renamed));
         $step = new \question_attempt_step();
         $question->start_attempt($step, 2);
         $same->apply_attempt_state(new \question_attempt_step($same->update_attempt_state_data_for_new_version($step, $question)));

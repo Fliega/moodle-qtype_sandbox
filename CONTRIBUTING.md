@@ -33,6 +33,9 @@ vendor/bin/phpunit --testsuite qtype_sandbox_testsuite
 php admin/tool/behat/cli/run.php --tags=@qtype_sandbox
 ```
 
+The [test plan](docs/TEST_PLAN.md) lists the cases to try by hand, the test data and how to trace a problem. A fixed bug adds
+or changes a case there.
+
 ## License
 
 Contributions are accepted under the GNU General Public License v3 or later, the license of this project.

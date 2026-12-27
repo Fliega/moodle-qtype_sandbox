@@ -92,7 +92,8 @@ final class assertions {
                 if (trim($current) === '' && $comment !== '') {
                     $label = $comment;
                 }
-                $i = $end;
+                // The line break still separates the words around the comment.
+                $i = $end - 1;
                 continue;
             }
             if ($c === ';') {

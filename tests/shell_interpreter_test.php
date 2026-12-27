@@ -211,6 +211,51 @@ final class shell_interpreter_test extends \basic_testcase {
     }
 
     /**
+     * Commands that repeat a large text many times.
+     *
+     * @return array
+     */
+    public static function large_text_provider(): array {
+        $file = 'seq 1 290000 > a; ';
+        $match = str_repeat('&', 2000);
+        return [
+            'seq' => ['seq 1 2000000'],
+            'seq with a format' => ['seq -f "%1000.0f" 1 2000000'],
+            'nl with a long separator' => [$file . 'nl -s ' . str_repeat('x', 60000) . ' a'],
+            'sort of one file named many times' => [$file . 'sort' . str_repeat(' a', 40)],
+            'cut of one file named many times' => [$file . 'cut -c1' . str_repeat(' a', 40)],
+            'cat of one file named many times' => [$file . 'cat' . str_repeat(' a', 200)],
+            'sed that repeats the match' => ["echo xxxxxxxxxx | sed 's/.*/$match/;s/.*/$match/'"],
+            'jq join' => ['jq -n \'[range(200000)|""] | join("x" * 1500)\''],
+        ];
+    }
+
+    /**
+     * A large result is refused before it is built, so a script cannot use up the memory of the server process.
+     *
+     * @dataProvider large_text_provider
+     * @param string $script
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('large_text_provider')]
+    public function test_memory_of_large_texts(string $script): void {
+        $before = memory_get_peak_usage();
+        $result = (new interpreter(filesystem::from_seed([]), 10))->run($script);
+        $this->assertSame(124, $result['exit'], $result['stderr']);
+        $this->assertLessThan(200000000, memory_get_peak_usage() - $before);
+    }
+
+    /**
+     * The time limit applies to a command that writes the same files over and over again.
+     */
+    public function test_time_limit_of_many_writes(): void {
+        $start = microtime(true);
+        $script = 'seq 1 200000 > a; cat a | tee -a' . str_repeat(' b', 20000);
+        $result = (new interpreter(filesystem::from_seed([]), 0.5))->run($script);
+        $this->assertSame("sandbox: execution time limit reached\n", $result['stderr']);
+        $this->assertLessThan(3, microtime(true) - $start);
+    }
+
+    /**
      * Ordinary programs that use the same functions give the same results here and in the browser.
      */
     public function test_shared_results(): void {

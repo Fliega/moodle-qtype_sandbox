@@ -21,10 +21,10 @@
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-import Ajax from 'core/ajax';
 import Notification from 'core/notification';
 import Pending from 'core/pending';
 import {getStrings} from 'core/str';
+import {request} from 'qtype_sandbox/request';
 import {MAX_UPLOAD, addFileEntry, csvToSql, entryProblem, seedFromUpload, tableName} from 'qtype_sandbox/seed_tools';
 
 const KEYS = ['uichecking', 'uicheckfailed', 'uiimportcsv', 'uitablename', 'uicsv', 'uiaddtoseed', 'uiaddfile', 'uipath',
@@ -144,7 +144,7 @@ class AuthorTools {
         target.replaceChildren(element('p', 'text-body-secondary', this.str.uichecking));
         target.setAttribute('aria-busy', 'true');
         try {
-            const [result] = await Promise.all(Ajax.call([{methodname: 'qtype_sandbox_run_reference', args: {
+            const result = await request('qtype_sandbox_run_reference', {
                 contextid: this.contextid,
                 sandboxmode: valueOf(this.form, 'sandboxmode'),
                 referencesolution: valueOf(this.form, 'referencesolution'),
@@ -152,7 +152,7 @@ class AuthorTools {
                 comparison: this.comparison(),
                 datasets: this.datasets(),
                 rules: this.rules(),
-            }}]));
+            });
             const parts = [];
             if (result.problems.length) {
                 const alert = element('div', 'alert alert-warning');
@@ -168,7 +168,10 @@ class AuthorTools {
             target.replaceChildren(...parts);
         } catch (e) {
             target.replaceChildren(element('div', 'alert alert-danger', this.str.uicheckfailed.replace('{$a}', e.message ?? '')));
-            Notification.exception(e);
+            // The message next to the button is enough when only the session has ended.
+            if (e.errorcode !== 'servicerequireslogin') {
+                Notification.exception(e);
+            }
         } finally {
             target.removeAttribute('aria-busy');
             pending.resolve();

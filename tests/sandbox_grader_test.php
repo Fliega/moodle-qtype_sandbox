@@ -103,6 +103,21 @@ final class sandbox_grader_test extends \advanced_testcase {
     }
 
     /**
+     * An answer above the size limit gets no marks and is not read for the rules, which would take much memory.
+     */
+    public function test_too_long_answer(): void {
+        $rules = [self::rule('require', 'awk', 0.5)];
+        $datasets = [self::dataset('')];
+        $settings = config::comparison_defaults();
+        $grader = new sandbox_grader(config::MODE_CLI_READ, config::GRADING_WEIGHTED, 'echo 1', $datasets, $settings, $rules);
+        $before = memory_get_peak_usage();
+        $result = $grader->grade(str_repeat("echo 1\n", 150000));
+        $this->assertSame([0.0, []], [$result->fraction, $result->rules]);
+        $this->assertSame('answertoolong', $result->datasets[0]['run']['reason']);
+        $this->assertLessThan(50000000, memory_get_peak_usage() - $before);
+    }
+
+    /**
      * All or nothing needs every dataset and every rule.
      */
     public function test_all_or_nothing(): void {

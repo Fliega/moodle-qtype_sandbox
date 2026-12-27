@@ -43,6 +43,9 @@ check('CSV with semicolons and quotes', () => assert.deepEqual(parseCsv('a;b\n"x
 check('CSV to SQL types', () => assert.equal(csvToSql('t', 'id,price,name\n1,2.5,Ann\n2,,Bob\n'),
     'CREATE TABLE "t" ("id" INTEGER, "price" REAL, "name" TEXT);\nINSERT INTO "t" VALUES (1, 2.5, \'Ann\');\n'
     + 'INSERT INTO "t" VALUES (2, NULL, \'Bob\');\n'));
+check('CSV columns with codes stay text', () => assert.equal(csvToSql('t', 'zip,code,n\n01234,1234567890123456789,0\n80331,,0.30000000000000004\n'),
+    'CREATE TABLE "t" ("zip" TEXT, "code" TEXT, "n" REAL);\nINSERT INTO "t" VALUES (\'01234\', \'1234567890123456789\', 0);\n'
+    + 'INSERT INTO "t" VALUES (\'80331\', NULL, 0.30000000000000004);\n'));
 check('table names from files', () => {
     assert.equal(tableName('C:\\data\\Sales 2024.csv'), 'Sales_2024');
     assert.equal(tableName('2024.csv'), 't_2024');

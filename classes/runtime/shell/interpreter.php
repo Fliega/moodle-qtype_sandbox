@@ -710,7 +710,7 @@ final class interpreter {
                         $escapes = false;
                     }
                 }
-                $text = implode(' ', $args);
+                $text = command::join(' ', $args);
                 if ($escapes) {
                     [$text, $stopped] = format::escapes($text, true);
                     if ($stopped) {

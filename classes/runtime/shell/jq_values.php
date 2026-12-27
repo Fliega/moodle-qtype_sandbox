@@ -685,7 +685,7 @@ final class jq_values {
             }
             $parts[] = $item === null ? '' : self::format('text', $item);
         }
-        return implode(count($parts) > 1 ? self::string($separator, 'cannot be added to a string') : '', $parts);
+        return command::join(count($parts) > 1 ? self::string($separator, 'cannot be added to a string') : '', $parts);
     }
 
     /**

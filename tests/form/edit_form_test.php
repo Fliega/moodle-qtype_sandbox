@@ -115,6 +115,24 @@ final class edit_form_test extends \advanced_testcase {
     }
 
     /**
+     * Short texts of the author are kept as typed, also with a "less than" sign.
+     */
+    public function test_less_than_sign_is_kept(): void {
+        $data = (array)\test_question_maker::get_question_form_data('sandbox', 'query');
+        $data['datasetname'] = ['Rows with n<30', 'p<0.05'];
+        $data['datasethint'] = ['', 'What if p<0.05 for some rows?'];
+        $data['rulepattern'] = ['JOIN'];
+        $data['ruletype'] = ['forbid'];
+        $data['rulefeedback'] = ['Keep x<y'];
+        $data += ['numdatasets' => 2, 'numrules' => 1];
+        \qtype_sandbox_edit_form::mock_submit($data);
+        $values = self::values($this->form());
+        $this->assertSame($data['datasetname'], array_slice($values['datasetname'], 0, 2));
+        $this->assertSame($data['datasethint'][1], $values['datasethint'][1]);
+        $this->assertSame('Keep x<y', $values['rulefeedback'][0]);
+    }
+
+    /**
      * Validation tries the question out and names the fields that need a change.
      */
     public function test_validation(): void {

@@ -8,7 +8,7 @@ their browser, and the server runs the submitted answer again to grade it.
 ![Moodle 4.5 to 5.3](https://img.shields.io/badge/Moodle-4.5%20to%205.3-f98012)
 [![License: GPL v3 or later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue)](LICENSE)
 
-[Features](#features) · [Compatibility](#compatibility) · [Installation](#installation) ·
+[Features](#features) · [Compatibility](#compatibility) · [Quality](#quality) · [Installation](#installation) ·
 [Usage](docs/usage.md) · [Changelog](CHANGELOG.md) · [Support](SUPPORT.md)
 
 ![SQL workbench with table explorer, highlighted query and results](docs/screenshots/sql-workbench.png)
@@ -22,7 +22,7 @@ host or external service is involved.
 On submission, the server runs the answer against the visible dataset and against hidden datasets with edge cases, and
 grades the result. What the browser shows is never used for grading.
 
-> **Status:** This is a beta release (1.0.0-beta4), tested on Moodle 4.5 to 5.3. Test it on a staging site or in a
+> **Status:** This is a beta release (1.0.0-beta5), tested on Moodle 4.5 to 5.3. Test it on a staging site or in a
 > low-stakes quiz before using it in exams.
 
 ## Features
@@ -80,7 +80,7 @@ grades the result. What the browser shows is never used for grading.
 | Moodle | 4.5 LTS to 5.3 LTS |
 | PHP | 8.1 or later, as required by the Moodle release |
 | Databases | PostgreSQL and MariaDB (tested) |
-| Release | 1.0.0-beta4 (beta) |
+| Release | 1.0.0-beta5 (beta) |
 | Dependencies | No other plugins. sql.js 1.17.0 (MIT) is included. |
 
 Grading SQL questions has additional server requirements. Terminal questions do not need them.
@@ -91,6 +91,22 @@ Grading SQL questions has additional server requirements. Terminal questions do 
 
 Student SQL then runs in a separate process with a hard time limit. Without that process, SQL answers wait for manual
 grading.
+
+## Quality
+
+| What | How much, version 1.0.0-beta5 |
+| --- | --- |
+| Unit tests | 2,034 tests with 4,846 checks, on Moodle 4.5 (PostgreSQL) and 5.3 (PostgreSQL, MariaDB) |
+| Browser tests | 18 scenarios with 255 steps in Chrome on Moodle 5.3 |
+| Shell and SQL engine | 1,612 commands compared with the output of bash, the GNU tools and jq, in PHP and in JavaScript, and 91 further checks of the browser code |
+| Trial with realistic data | 300 students, 12 questions of all modes and grading strategies, two quizzes with 300 attempts each: 7,200 marks compared with a separate calculation, 384 answers in eight question behaviours, regrading, backup and two restores, copy, course reset, deletion of personal data |
+| Load | 60 students finish a quiz of 12 questions at the same moment: all graded after 7 seconds |
+| Security | 45 hostile SQL answers and more than 100 hostile terminal answers (files of the server, endless loops, very large output), broken answers sent directly to the site, and the web service called by every role |
+
+Not tested: Safari, screen readers, Moodle on Windows servers, and more than 60 students who finish at the same moment. The
+figures do not replace a trial on your own site. The [test
+plan](https://github.com/Fliega/moodle-qtype_sandbox/blob/main/docs/TEST_PLAN.md) describes all cases, the test data and the
+measured times.
 
 ## Installation
 
@@ -163,6 +179,8 @@ Backups and Moodle XML files contain the question options, datasets and rules.
   writes.
 - When a terminal question asks for a value instead of a command, the value is compared on the visible dataset only.
   Hidden datasets, checks and rules are not used.
+- The terminal of the browser cannot interrupt a single regular expression. A pattern such as `(a+)+$` on a long line can
+  make the page of the student unresponsive. On the server such a pattern ends at a limit.
 - If the isolation setting is changed to run SQL inside the web request, the time limit is only checked between result
   rows and statements. A query that works for a long time without returning a row can then block a web server process or
   cron.

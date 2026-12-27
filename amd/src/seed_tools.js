@@ -77,6 +77,14 @@ export const parseCsv = (text) => {
 const identifier = (name) => '"' + name.replace(/"/g, '""') + '"';
 
 /**
+ * Whether a number would lose digits: a leading zero as in a postal code, or a whole number too long for SQLite.
+ *
+ * @param {string} value
+ * @returns {boolean}
+ */
+const isCode = (value) => /^-?(0\d|\d{19})/.test(value);
+
+/**
  * CREATE TABLE and INSERT statements for CSV text; columns whose values are all numbers become INTEGER or REAL.
  *
  * @param {string} table
@@ -90,6 +98,9 @@ export const csvToSql = (table, text) => {
     }
     const types = header.map((name, i) => {
         const values = rows.map((row) => row[i] ?? '').filter((v) => v !== '');
+        if (values.some(isCode)) {
+            return 'TEXT';
+        }
         if (values.length && values.every((v) => /^-?\d+$/.test(v))) {
             return 'INTEGER';
         }

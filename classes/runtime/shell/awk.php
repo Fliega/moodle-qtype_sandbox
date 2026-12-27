@@ -494,7 +494,7 @@ final class awk {
             foreach ($s[1] as $e) {
                 $parts[] = $this->to_string($this->evaluate($e), 'OFMT');
             }
-            $text = implode($this->to_string($this->vars['OFS']), $parts);
+            $text = command::join($this->to_string($this->vars['OFS']), $parts);
         }
         $this->write($text . $this->to_string($this->vars['ORS']), $s[2], $s[3]);
     }
@@ -929,7 +929,7 @@ final class awk {
         foreach ($expressions as $e) {
             $parts[] = $this->to_string($this->evaluate($e));
         }
-        return implode($this->to_string($this->vars['SUBSEP']), $parts);
+        return command::join($this->to_string($this->vars['SUBSEP']), $parts);
     }
 
     /**
@@ -951,7 +951,7 @@ final class awk {
      */
     private function record(): string {
         if ($this->stale) {
-            $this->record = implode($this->to_string($this->vars['OFS']), $this->fields);
+            $this->record = command::join($this->to_string($this->vars['OFS']), $this->fields);
             $this->stale = false;
         }
         return $this->record;

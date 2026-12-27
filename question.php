@@ -158,7 +158,12 @@ class qtype_sandbox_question extends question_graded_automatically {
             sort($names);
             return $names;
         };
-        return $names($this) === $names($otherversion) ? null : get_string('regradevariables', 'qtype_sandbox');
+        if ($names($this) !== $names($otherversion)) {
+            return get_string('regradevariables', 'qtype_sandbox');
+        }
+        // An SQL query is no terminal command, and a command is not the value it prints: every answer would become wrong.
+        $kind = fn(question_definition $question): array => [config::is_sql($question->sandboxmode), $question->expects_value()];
+        return $kind($this) === $kind($otherversion) ? null : get_string('regradeanswertype', 'qtype_sandbox');
     }
 
     /**

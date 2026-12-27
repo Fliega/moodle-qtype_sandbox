@@ -62,6 +62,18 @@ Feature: Create and edit sandbox questions
     And I should see "3" in the "[data-region='qsb-reference']" "css_element"
 
   @javascript
+  Scenario: The form stays open when the session has ended
+    Given the following "questions" exist:
+      | questioncategory | qtype   | name  | template |
+      | Test questions   | sandbox | Query | query    |
+    And I am on the "Query" "core_question > edit" page logged in as teacher
+    And I set the field "Question name" to "Paid in the city"
+    When the session behind the sandbox form ends
+    And I press "Test seeds and reference solution"
+    Then I should see "The session has been logged out or has expired."
+    And the field "Question name" matches value "Paid in the city"
+
+  @javascript
   Scenario: Upload a CSV file into an SQL seed
     When I am on the "Course 1" "core_question > course question bank" page logged in as teacher
     And I press "Create a new question ..."
