@@ -25,6 +25,9 @@ Released on 2026-12-26.
 - On Moodle 4.5, texts for screen readers were visible in results and in the test report, a second file field stood next
   to *Load file*, the readiness list in the settings had no colours, and the editor had no background of its own. These
   pages look the same as on Moodle 5.3 now.
+- SQL editor: when the tables were loaded only after the first word had been typed, no names were offered until the next
+  key. The list opens now as soon as the tables arrive, but only while somebody is typing a word. An open list
+  stays when another window comes to the front.
 
 ## 1.0.0-beta4
 

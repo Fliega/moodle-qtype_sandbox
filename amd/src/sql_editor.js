@@ -189,7 +189,12 @@ class Completer {
                 this.accept(Number(option.dataset.index));
             }
         });
-        textarea.addEventListener('blur', () => this.close());
+        textarea.addEventListener('blur', () => {
+            // When only the window loses the focus, the field stays the active element and the list stays open.
+            if (document.activeElement !== textarea) {
+                this.close();
+            }
+        });
         textarea.addEventListener('click', () => this.close());
     }
 
@@ -356,10 +361,24 @@ export const enhance = (textarea, onRun, sql) => {
             overlay.scrollLeft = textarea.scrollLeft;
         }
     };
+    // Text and caret after the last typed letter of a word, for tables that arrive while somebody is typing.
+    let typed = null;
+    const forget = () => {
+        typed = null;
+    };
     textarea.addEventListener('input', (event) => {
         sync();
-        if (completer && (completer.open || (/^insert/.test(event.inputType ?? '') && /[\w$.]$/.test(event.data ?? '')))) {
+        const word = /[\w$.]$/.test(event.data ?? '');
+        typed = word && /^insert(Composition)?Text$/.test(event.inputType ?? '')
+            ? {value: textarea.value, caret: textarea.selectionStart} : null;
+        if (completer && (completer.open || (/^insert/.test(event.inputType ?? '') && word))) {
             completer.update();
+        }
+    });
+    textarea.addEventListener('pointerdown', forget);
+    textarea.addEventListener('blur', () => {
+        if (document.activeElement !== textarea) {
+            forget();
         }
     });
     textarea.addEventListener('scroll', () => {
@@ -381,6 +400,7 @@ export const enhance = (textarea, onRun, sql) => {
         }
     };
     textarea.addEventListener('keydown', (event) => {
+        forget();
         if (completer?.key(event)) {
             return;
         }
@@ -407,8 +427,14 @@ export const enhance = (textarea, onRun, sql) => {
     sync();
     return {
         setSchema: (schema) => {
-            if (completer) {
-                completer.schema = schema;
+            if (!completer) {
+                return;
+            }
+            const late = !completer.schema.length && typed && document.activeElement === textarea
+                && typed.value === textarea.value && typed.caret === textarea.selectionStart;
+            completer.schema = schema;
+            if (late) {
+                completer.update();
             }
         },
     };

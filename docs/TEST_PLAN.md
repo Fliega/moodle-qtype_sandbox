@@ -97,6 +97,9 @@ Cases marked (automatic) are also covered by one of these tests. Try them by han
 - [ ] TP-25 *History* lists the queries. *Use* puts one back into the editor, and the quiz saves it automatically after a
   minute.
 - [ ] TP-26 Type `SELECT na` and wait: the editor offers `name`. Tab moves on to the next control. (automatic)
+- [ ] TP-83 Set the browser to a slow network, open the preview, click into the editor and type `SELECT na` at once. The
+  list with `name` opens by itself when the tables have arrived. Do it again and press Escape, click into the text or
+  paste something before that: no list opens. (automatic)
 - [ ] TP-27 Press *Run* in every question of a page with 12 questions. Each has its own data and result.
 
 ## Terminal, as a student
