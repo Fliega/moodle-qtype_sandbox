@@ -314,11 +314,10 @@ final class text_utilities {
         $delimiter = $delimiter === '' ? "\0" : $delimiter;
         $ranges = self::cut_ranges($cmd->value($kinds[0]), $byfield);
         $glue = $cmd->value('o', $byfield ? $delimiter : '');
-        $out = '';
         foreach ($cmd->operand_lines() as $line) {
             $cmd->pulse();
             if ($byfield && !str_contains($line, $delimiter)) {
-                $out .= $cmd->has('s') ? '' : $line . "\n";
+                $cmd->out($cmd->has('s') ? '' : $line . "\n");
                 continue;
             }
             $parts = $byfield ? explode($delimiter, $line) : command::chars($line);
@@ -328,9 +327,8 @@ final class text_utilities {
                     $chosen[] = $part;
                 }
             }
-            $out .= implode($glue, $chosen) . "\n";
+            $cmd->out(command::join($glue, $chosen) . "\n");
         }
-        $cmd->out($out);
     }
 
     /**
@@ -604,15 +602,21 @@ final class text_utilities {
             throw new limit_error('output limit reached');
         }
         $values = [];
+        $separator = $cmd->value('s', "\n");
+        $size = 0;
         for ($i = 0; $i <= $count; $i++) {
             $value = round((float)$first * $scale + $i * round((float)$step * $scale)) / $scale;
             $values[] = $cmd->has('f') ? format::sprintf($cmd->value('f'), [$value]) : sprintf('%.' . $digits . 'F', $value);
+            $size += strlen($values[$i]) + strlen($separator);
+            if ($size > interpreter::MAX_OUTPUT + strlen($separator)) {
+                throw new limit_error('output limit reached');
+            }
         }
         if ($cmd->has('w') && $values) {
             $width = max(array_map('strlen', $values));
             $values = array_map(fn($v): string => format::sprintf('%0' . $width . '.' . $digits . 'f', [$v]), $values);
         }
-        $cmd->out($values ? implode($cmd->value('s', "\n"), $values) . "\n" : '');
+        $cmd->out($values ? implode($separator, $values) . "\n" : '');
     }
 
     /**
@@ -634,18 +638,16 @@ final class text_utilities {
             throw new shell_error('invalid numbering format or style');
         }
         $regex = $style[0] === 'p' ? new regex(substr($style, 1)) : null;
-        $out = '';
         foreach ($cmd->operand_lines() as $line) {
             $numbered = $regex ? $regex->test($line) : ($style === 'a' || ($style === 't' && $line !== ''));
             if (!$numbered) {
-                $out .= str_repeat(' ', $width + strlen($separator)) . $line . "\n";
+                $cmd->out(str_repeat(' ', $width + strlen($separator)) . $line . "\n");
                 continue;
             }
             $pad = $format === 'ln' ? STR_PAD_RIGHT : STR_PAD_LEFT;
-            $out .= str_pad((string)$number, $width, $format === 'rz' ? '0' : ' ', $pad) . $separator . $line . "\n";
+            $cmd->out(str_pad((string)$number, $width, $format === 'rz' ? '0' : ' ', $pad) . $separator . $line . "\n");
             $number += $step;
         }
-        $cmd->out($out);
     }
 
     /**

@@ -159,9 +159,22 @@ class Workbench {
             return;
         }
         const text = this.answer.value;
-        this.answer.value = text + (text === '' || text.endsWith('\n') ? '' : '\n') + last + '\n';
-        this.answer.dispatchEvent(new Event('input'));
-        this.answer.dispatchEvent(new Event('change', {bubbles: true}));
+        this.replaceText(this.answer, text + (text === '' || text.endsWith('\n') ? '' : '\n') + last + '\n');
+    }
+
+    /**
+     * Put a text into an editor as if the student had typed it.
+     *
+     * @param {HTMLTextAreaElement} editor
+     * @param {string} text
+     */
+    replaceText(editor, text) {
+        editor.value = text;
+        editor.dispatchEvent(new Event('input'));
+        editor.dispatchEvent(new Event('change', {bubbles: true}));
+        // The quiz saves by itself after the change of an input. It does not listen to the change of a textarea.
+        const input = this.root.closest('.que')?.querySelector('input[name$=":sequencecheck"]');
+        input?.dispatchEvent(new Event('change', {bubbles: true}));
     }
 
     refreshFiles() {
@@ -325,8 +338,7 @@ class Workbench {
             const item = element('li');
             item.append(element('pre', 'qsb-code', sql), button(this.str.uiuse, () => {
                 const editor = this.source();
-                editor.value = sql;
-                editor.dispatchEvent(new Event('input'));
+                this.replaceText(editor, sql);
                 editor.focus();
             }));
             list.append(item);

@@ -222,6 +222,7 @@ $string['problemserver'] = 'The server could not run the answer.';
 $string['readiness'] = 'Readiness';
 $string['referencesolution'] = 'Reference solution';
 $string['referencesolution_help'] = 'SQL or shell commands that solve the task. The expected result of every dataset comes from running it. Students see it only when the review options show the right answer.';
+$string['regradeanswertype'] = 'The other version of the question asks for another kind of answer (SQL, terminal commands or a value).';
 $string['regradevariables'] = 'The other version of the question uses different variables.';
 $string['reportheading'] = 'Test results';
 $string['reportheadingteacher'] = 'Automatic result';

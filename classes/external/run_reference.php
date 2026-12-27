@@ -52,7 +52,7 @@ final class run_reference extends external_api {
             'variables' => $text('Definitions of variables'),
             'comparison' => $text('Comparison settings as a JSON object'),
             'datasets' => new external_multiple_structure(new external_single_structure([
-                'name' => new external_value(PARAM_TEXT, 'Name', VALUE_DEFAULT, ''),
+                'name' => $text('Name'),
                 'seed' => $text('Seed'),
                 'extends' => new external_value(PARAM_BOOL, 'Whether the seed extends the visible one', VALUE_DEFAULT, true),
                 'expected' => $text('Fixed expected output'),

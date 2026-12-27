@@ -30,6 +30,9 @@ final class command {
     /** @var int Maximum number of lines a utility holds in memory. */
     public const MAX_LINES = 400000;
 
+    /** @var int Bytes one utility reads from all its operands together. */
+    private const MAX_INPUT = 33554432;
+
     /** @var int Number of bytes a search may compare before the limits are checked again. */
     private const MAX_COMPARISONS = 50000000;
 
@@ -291,9 +294,15 @@ final class command {
      */
     public function read_operands(string $format = '%1$s: %2$s', int $status = 1): array {
         $contents = [];
+        $size = 0;
         foreach ($this->args ?: ['-'] as $file) {
             $content = $this->read($file, $format, $status);
             if ($content !== null) {
+                // The same file can be named a thousand times, and some utilities join what they read.
+                $size += strlen($content);
+                if ($size > self::MAX_INPUT) {
+                    throw new limit_error('too much input');
+                }
                 $contents[] = [$file, $content];
             }
         }
@@ -350,6 +359,21 @@ final class command {
     }
 
     /**
+     * Join texts like implode(), but refuse a result that is longer than the output limit before it is built.
+     *
+     * @param string $separator
+     * @param string[] $parts
+     * @return string
+     * @throws limit_error
+     */
+    public static function join(string $separator, array $parts): string {
+        if (strlen($separator) * max(0, count($parts) - 1) + array_sum(array_map('strlen', $parts)) > interpreter::MAX_OUTPUT) {
+            throw new limit_error('output limit reached');
+        }
+        return implode($separator, $parts);
+    }
+
+    /**
      * Lines of all operands (missing final newlines are added).
      *
      * @return string[]
@@ -357,6 +381,7 @@ final class command {
     public function operand_lines(): array {
         $lines = [];
         foreach ($this->read_operands() as [, $content]) {
+            $this->shell->check_time();
             foreach (self::lines($content) as $line) {
                 $lines[] = $line;
             }

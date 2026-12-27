@@ -47,6 +47,17 @@ final class assertions_test extends \advanced_testcase {
     }
 
     /**
+     * A comment at the end of a line does not join the words of two lines.
+     */
+    public function test_sql_comment_inside_a_query(): void {
+        [$items, $errors] = assertions::parse('sql_query', "-- Rows\nSELECT a -- the key\nFROM t; -- done");
+        $this->assertSame([], $errors);
+        $this->assertCount(1, $items);
+        $this->assertSame("SELECT a \nFROM t", $items[0]['sql']);
+        $this->assertSame('Rows', $items[0]['label']);
+    }
+
+    /**
      * Statements that are not queries and unclosed strings are reported.
      *
      * @return void

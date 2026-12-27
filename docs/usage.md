@@ -29,7 +29,9 @@ The tools are below each seed field of the question form.
 ### SQL seeds
 
 - *Import CSV* turns pasted CSV, or a loaded `.csv` file, into `CREATE TABLE` and `INSERT` statements. Columns are
-  `INTEGER` or `REAL` where every value is a number, and empty values become `NULL`.
+  `INTEGER` or `REAL` where every value is a number, and empty values become `NULL`. Columns with leading zeros or whole
+  numbers of more than 18 digits, such as postal codes and serial numbers, stay `TEXT`. A column with
+  values such as `05`, `10` and `100` is therefore sorted and compared as text: `100` comes before `11`.
 - *Upload .sql or .csv* appends a `.sql` file as it is, or a CSV file as a table named after the file (up to 1 MB).
 
 ### Terminal seeds

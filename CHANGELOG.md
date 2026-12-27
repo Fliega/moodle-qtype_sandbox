@@ -2,6 +2,33 @@
 
 All notable changes to the SQL and terminal sandbox question type are listed here.
 
+## 1.0.0-beta5
+
+Released on 2026-12-26.
+
+- Terminal questions: some commands could use up the memory of the server process before the memory limit applied, for
+  example `seq` with a very large number or `sort` with the same file named forty times. The attempt of this student could
+  then not be submitted. The limits now apply before the text is built. Many writes with `tee` stop at the time limit too.
+- An answer above the size limit was still read for the rules. A very long answer could prevent the attempt from being
+  submitted. It now gets no marks without being read.
+- Names of datasets, hints and rule feedback were cut at a "<", so "What if p<0.05?" became "What if p" when the question
+  was saved. They are kept as typed. Texts that were cut before have to be entered again.
+- The editing form was replaced by the login page, and everything typed into it was lost, when somebody pressed *Test seeds
+  and reference solution* after the session had ended. The form now stays and shows a message.
+- CSV import: columns with leading zeros, such as postal codes, and whole numbers of more than 18 digits became numbers and
+  lost digits. They stay text.
+- Regrading with a version that asks for another kind of answer (SQL, terminal commands or a value) is refused with an
+  explanation. Before, all answers silently became wrong.
+- A comment at the end of a line inside a verification query joined the words of two lines.
+- Answers filled in with *Use* in the history or *Add last command to answer* were not saved automatically by the quiz
+  until the student typed something. If the browser was closed before, they were lost.
+- On Moodle 4.5, texts for screen readers were visible in results and in the test report, a second file field stood next
+  to *Load file*, the readiness list in the settings had no colours, and the editor had no background of its own. These
+  pages look the same as on Moodle 5.3 now.
+- SQL editor: when the tables were loaded only after the first word had been typed, no names were offered until the next
+  key. The list opens now as soon as the tables arrive, but only while somebody is typing a word. An open list
+  stays when another window comes to the front.
+
 ## 1.0.0-beta4
 
 - Layout: a long line of code scrolls inside its box and no longer widens the page of a quiz.

@@ -120,6 +120,7 @@ final class grep {
             if ($text === null) {
                 throw new shell_error('no pattern file', 2);
             }
+            $cmd->shell->check_time();
             array_push($sources, ...command::lines($text));
         }
         if (!$cmd->has('ef')) {

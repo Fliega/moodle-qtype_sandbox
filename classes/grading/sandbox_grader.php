@@ -157,7 +157,9 @@ final class sandbox_grader implements grader_interface {
             $outcomes[] = ['name' => $dataset->name, 'hidden' => $dataset->ishidden, 'weight' => $dataset->weight,
                 'hint' => $dataset->hint, 'run' => $ok ? null : grading_result::failure($runs[$i])] + $outcome;
         }
-        $rules = $this->expects_value() ? []
+        // An answer above the size limit was not run. Reading it for the rules would take as much memory as running it.
+        $toolong = ($runs[0]['reason'] ?? '') === 'answertoolong';
+        $rules = $this->expects_value() || $toolong ? []
             : (new rule_checker($this->mode, $answer, $runs[0]['plan'] ?? []))->check($this->rules);
         return new grading_result($this->fraction($outcomes, $rules), $outcomes, $rules);
     }

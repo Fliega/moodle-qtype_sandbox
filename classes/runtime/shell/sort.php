@@ -59,6 +59,7 @@ final class sort {
             'eb' => false]];
         $lines = [];
         foreach ($cmd->read_operands('cannot read: %1$s: %2$s', 2) as [, $content]) {
+            $cmd->shell->check_time();
             array_push($lines, ...command::lines($content));
         }
         if ($cmd->status !== 0) {

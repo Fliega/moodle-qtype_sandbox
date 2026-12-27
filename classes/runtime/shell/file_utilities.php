@@ -472,6 +472,7 @@ final class file_utilities {
      * @return bool Whether it succeeded.
      */
     private static function attempt(command $cmd, callable $operation): bool {
+        $cmd->shell->check_time();
         try {
             $operation();
             return true;

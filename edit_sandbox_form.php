@@ -115,11 +115,11 @@ class qtype_sandbox_edit_form extends question_edit_form {
             $code('datasetexpected', 3),
         ];
         $options = [
-            'datasetname' => ['type' => PARAM_TEXT],
+            'datasetname' => ['type' => PARAM_RAW],
             'datasetextends' => ['default' => 1],
             'datasetseed' => ['type' => PARAM_RAW],
             'datasetassertions' => ['type' => PARAM_RAW],
-            'datasethint' => ['type' => PARAM_TEXT],
+            'datasethint' => ['type' => PARAM_RAW],
             'datasetweight' => ['default' => 1],
             'datasetexpected' => ['type' => PARAM_RAW, 'advanced' => true],
         ];
@@ -206,7 +206,7 @@ class qtype_sandbox_edit_form extends question_edit_form {
             'rulegroup' => ['helpbutton' => ['rulepattern', 'qtype_sandbox']],
             'rulepattern' => ['type' => PARAM_RAW],
             'rulepenalty' => ['default' => '0.2'],
-            'rulefeedback' => ['type' => PARAM_TEXT],
+            'rulefeedback' => ['type' => PARAM_RAW],
         ];
         $count = $this->repeat_elements(
             $elements,

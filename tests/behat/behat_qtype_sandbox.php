@@ -55,4 +55,33 @@ class behat_qtype_sandbox extends behat_base {
         }
         $input->attachFile(core_component::get_plugin_directory('qtype', 'sandbox') . '/' . $filepath);
     }
+
+    /**
+     * End the session of the person, as a timeout does, while the page stays open.
+     *
+     * @When the session behind the sandbox form ends
+     * @return void
+     */
+    public function the_session_behind_the_sandbox_form_ends(): void {
+        global $CFG;
+        $this->getSession()->setCookie('MoodleSession' . $CFG->sessioncookie, null);
+    }
+
+    /**
+     * Wait until the quiz has saved an answer without a click of the student.
+     *
+     * @Then the quiz should save the sandbox answer :text by itself
+     * @param string $text
+     * @return void
+     */
+    public function the_quiz_should_save_the_sandbox_answer_by_itself(string $text): void {
+        $this->spin(function () use ($text): bool {
+            global $DB;
+            $answers = $DB->get_fieldset('question_attempt_step_data', 'value', ['name' => 'answer']);
+            if (!in_array($text, array_map('trim', $answers), true)) {
+                throw new \Behat\Mink\Exception\ExpectationException('The answer was not saved.', $this->getSession());
+            }
+            return true;
+        }, [], 10);
+    }
 }

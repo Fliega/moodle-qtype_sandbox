@@ -268,6 +268,7 @@ final class regex {
             } else {
                 $out .= $c === '&' ? $groups[0] : $c;
             }
+            self::check_length($out);
         }
         return $out;
     }
@@ -318,8 +319,22 @@ final class regex {
                 $once = '';
             }
             $out .= $piece;
+            self::check_length($out);
         }
         return $out;
+    }
+
+    /**
+     * Stop a replacement that repeats a long match many times.
+     *
+     * @param string $text
+     * @return void
+     * @throws limit_error
+     */
+    private static function check_length(string $text): void {
+        if (strlen($text) > interpreter::MAX_OUTPUT) {
+            throw new limit_error('output limit reached');
+        }
     }
 
     /**

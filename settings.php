@@ -47,7 +47,7 @@ if ($ADMIN->fulltree) {
     $settings->add(new admin_setting_heading(
         'qtype_sandbox/readiness',
         get_string('readiness', 'qtype_sandbox'),
-        html_writer::tag('ul', $items, ['class' => 'list-unstyled mb-0'])
+        html_writer::tag('ul', $items, ['class' => 'qsb-readiness list-unstyled mb-0'])
     ));
 
     // Defaults for new questions.

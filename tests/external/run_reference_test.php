@@ -57,7 +57,7 @@ final class run_reference_test extends \externallib_advanced_testcase {
             '{"strictroworder": true}',
             [
                 ['seed' => 'CREATE TABLE t (a INT); INSERT INTO t VALUES (1), (2)'],
-                ['name' => 'Empty', 'seed' => 'DELETE FROM t'],
+                ['name' => 'Empty, n<1', 'seed' => 'DELETE FROM t'],
             ],
             [['type' => 'forbid', 'pattern' => 'ORDER BY']]
         );
@@ -75,7 +75,7 @@ final class run_reference_test extends \externallib_advanced_testcase {
 
         $result = self::call($context->id, 'SELECT a FROM t');
         $this->assertSame([], $result['problems']);
-        $this->assertStringContainsString('Empty', $result['html']);
+        $this->assertStringContainsString('Empty, n&lt;1', $result['html']);
         $this->assertSame('{"columns":["a"],"rows":[[1],[2]]}', $result['expected'][0]['text']);
         $this->assertSame('{"columns":["a"],"rows":[]}', $result['expected'][1]['text']);
 
