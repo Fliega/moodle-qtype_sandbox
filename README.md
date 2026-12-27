@@ -22,9 +22,6 @@ host or external service is involved.
 On submission, the server runs the answer against the visible dataset and against hidden datasets with edge cases, and
 grades the result. What the browser shows is never used for grading.
 
-> **Status:** This is a beta release (1.0.0-beta5), tested on Moodle 4.5 to 5.3. Test it on a staging site or in a
-> low-stakes quiz before using it in exams.
-
 ## Features
 
 ### Question modes
@@ -80,7 +77,7 @@ grades the result. What the browser shows is never used for grading.
 | Moodle | 4.5 LTS to 5.3 LTS |
 | PHP | 8.1 or later, as required by the Moodle release |
 | Databases | PostgreSQL and MariaDB (tested) |
-| Release | 1.0.0-beta5 (beta) |
+| Release | 1.0.0 |
 | Dependencies | No other plugins. sql.js 1.17.0 (MIT) is included. |
 
 Grading SQL questions has additional server requirements. Terminal questions do not need them.
@@ -94,15 +91,16 @@ grading.
 
 ## Quality
 
-| What | How much, version 1.0.0-beta5 |
+| What | How much, version 1.0.0 |
 | --- | --- |
 | Unit tests | 2,034 tests with 4,846 checks, on Moodle 4.5 (PostgreSQL) and 5.3 (PostgreSQL, MariaDB) |
-| Browser tests | 18 scenarios with 255 steps in Chrome on Moodle 5.3 |
+| Browser tests | 18 scenarios with 255 steps in Chrome and in Firefox on Moodle 5.3, in Chrome on Moodle 4.5 |
 | Shell and SQL engine | 1,612 commands compared with the output of bash, the GNU tools and jq, in PHP and in JavaScript, and 104 further checks of the browser code |
 | Trial with realistic data | 300 students, 12 questions of all modes and grading strategies, two quizzes with 300 attempts each: 7,200 marks compared with a separate calculation, 384 answers in eight question behaviours, regrading, backup and two restores, copy, course reset, deletion of personal data |
 | Load | 60 students finish a quiz of 12 questions at the same moment: all graded after 7 seconds |
 | Security | 45 hostile SQL answers and more than 100 hostile terminal answers (files of the server, endless loops, very large output), broken answers sent directly to the site, and the web service called by every role |
 
+The code is the same as in version 1.0.0-beta5, from which the figures of the trials come.
 Not tested: Safari, screen readers, Moodle on Windows servers, and more than 60 students who finish at the same moment. The
 figures do not replace a trial on your own site. The [test
 plan](https://github.com/Fliega/moodle-qtype_sandbox/blob/main/docs/TEST_PLAN.md) describes all cases, the test data and the
