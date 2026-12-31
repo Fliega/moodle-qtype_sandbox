@@ -1,0 +1,141 @@
+# SQL and terminal sandbox: reference
+
+## Features
+
+### Question modes
+
+| Mode | Graded on |
+| --- | --- |
+| SQL: write a query | The result table |
+| SQL: change data or schema | The final state of the database |
+| Terminal: investigate and extract | The command output |
+| Terminal: fix the system | The resulting files, permissions and ownership |
+
+### Workbench
+
+- SQL editor with highlighting, completion, table explorer, query plan and history, based on SQLite (sql.js, included in
+  the plugin)
+- Terminal with a virtual filesystem and a POSIX shell emulator: pipes, redirections, `grep`, `awk`, `sed`, `find`, `jq`,
+  `sort`, `uniq`, `cut`, `chmod`, `chown` and more
+
+### Grading
+
+- Grading on the server only. SQL runs in an in-memory SQLite database in a separate PHP process with a hard time limit.
+  Shell answers are replayed by a PHP implementation of the emulator.
+- Up to five hidden datasets, for example with empty tables, NULLs, ties or missing files, so that hardcoded answers fail
+- Structural rules that require or forbid constructs such as `JOIN`, window functions, `SELECT *` or `rm -rf`, each with
+  its own penalty, and checks of the SQLite query plan for index use
+- Three strategies: weighted partial credit, all or nothing, or an automatic suggestion that the teacher confirms
+- Review with the result per dataset, expected and actual results side by side, and the model solution
+
+### Authoring
+
+- Random variables in the question text, seeds and reference solution, so that students receive different data
+- CSV import, file upload and a form for terminal files
+- Test of the seeds and the reference solution without saving the question
+
+## Compatibility
+
+| | |
+| --- | --- |
+| Component | `qtype_sandbox` |
+| Install path | `question/type/sandbox` |
+| Moodle | 4.5 LTS to 5.3 LTS |
+| PHP | 8.1 or later, as required by the Moodle release |
+| Databases | PostgreSQL and MariaDB (tested) |
+| Release | 1.0.0 |
+| Dependencies | No other plugins. sql.js 1.17.0 (MIT) is included. |
+
+Grading SQL questions has additional server requirements. Terminal questions do not need them.
+
+- The PHP extension `sqlite3` or `pdo_sqlite`
+- The path to the PHP CLI under *Site administration > Server > System paths*
+- The PHP functions `proc_open`, `proc_get_status`, `proc_terminate` and `proc_close`
+
+Student SQL then runs in a separate process with a hard time limit. Without that process, SQL answers wait for manual
+grading.
+
+## Installation
+
+1. Download the ZIP file from the [releases page](https://github.com/Fliega/moodle-qtype_sandbox/releases) and upload it
+   under *Site administration > Plugins > Install plugins*. Alternatively, copy the plugin to `question/type/sandbox`
+   (`public/question/type/sandbox` in Moodle 5.1 and later).
+2. Open *Site administration > Notifications* and complete the installation.
+3. Open *Site administration > Plugins > Question types > SQL and terminal sandbox* and check the readiness list. *Process
+   isolation* must be fine before SQL questions are used. *Reports > System status* shows the same check.
+
+To uninstall the plugin, delete its questions and use *Site administration > Plugins > Plugins overview*. All plugin
+tables, settings and preferences are removed. To hide the question type without uninstalling it, disable it under *Site
+administration > Plugins > Question types > Manage question types*.
+
+## Configuration
+
+| Setting | Default | Purpose |
+| --- | --- | --- |
+| Default sandbox mode | SQL: write a query | Mode preselected for new questions |
+| Default grading strategy | Weighted partial credit | Strategy preselected for new questions |
+| SQL execution isolation | Automatic | Run student SQL in a separate PHP process, or leave the answers for manual grading when it cannot start. Running inside the web request has to be chosen explicitly and is not recommended. |
+| Time limit per grading run | 5 seconds | Hard limit for one answer across all datasets |
+| Maximum answer size | 64 KB | Longer answers are not run |
+| Maximum seed size | 2 MB | Upper limit for each dataset |
+| Maximum result rows compared | 5000 | Larger results fail the comparison |
+| Rows shown in the browser | 500 | Size of the results grid of the student |
+
+## Usage
+
+Typical uses are database courses (joins, aggregation, window functions, data cleaning, schema changes and indexes),
+Linux and DevOps courses (file permissions, configuration repair, shell scripts) and incident response (log analysis with
+`grep`, `awk` and `jq`).
+
+The answer field is what counts. The server runs it again on every dataset when the attempt is submitted, and it also
+works without JavaScript. The workbench, its keyboard shortcuts and the authoring tools are described in
+[docs/usage.md](usage.md).
+
+### Answers that cannot be graded
+
+If the server cannot run SQL or start the separate process, or if a seed or the reference solution of a question fails,
+the answer is not marked wrong. It waits for manual grading, and the event *Sandbox answer could not be graded* in the
+logs names the reason. After the cause is fixed, the attempts can be regraded.
+
+## Web services
+
+| Function | Purpose |
+| --- | --- |
+| `qtype_sandbox_run_reference` | Runs the seeds and the reference solution of a question that is being edited, and returns the problems found and the result tables. Available through AJAX only. Needs `moodle/question:add`, `moodle/question:editmine` or `moodle/question:editall` in the given context. |
+
+## Security and privacy
+
+- The question type adds no capabilities. The core question capabilities apply.
+- Terminal commands are emulated. Nothing is executed on the operating system of the server.
+- Student SQL runs in an in-memory database without access to the Moodle database. Statements that reach files, load
+  extensions or change engine settings are refused.
+- Time, memory, output and nesting are limited for terminal answers; time, rows and data size are limited for SQL answers.
+- Student answers are stored in the attempt data of the Moodle question engine, which the core privacy provider covers.
+  The plugin itself stores only the defaults an author last used for new questions, and its privacy provider exports them.
+
+## Backup and restore
+
+Backups and Moodle XML files contain the question options, datasets and rules.
+
+## Known limitations
+
+- The shell is an emulator, not a real Linux system. There are no processes, networking or package managers.
+- SQL answers cannot use `ATTACH`, `VACUUM`, `PRAGMA`, virtual tables, `zeroblob()` or `randomblob()`. Recursive queries
+  need the permission of the author.
+- Structural rules do not find a command whose name comes from a variable, or commands in script files that the student
+  writes.
+- When a terminal question asks for a value instead of a command, the value is compared on the visible dataset only.
+  Hidden datasets, checks and rules are not used.
+- The terminal of the browser cannot interrupt a single regular expression. A pattern such as `(a+)+$` on a long line can
+  make the page of the student unresponsive. On the server such a pattern ends at a limit.
+- If the isolation setting is changed to run SQL inside the web request, the time limit is only checked between result
+  rows and statements. A query that works for a long time without returning a row can then block a web server process or
+  cron.
+- The SQL dialect is SQLite in the browser and on the server. The two SQLite versions should be close for identical
+  results.
+
+## Roadmap
+
+- Statistics per dataset and rule across all attempts of a quiz
+- More shell utilities, and a step-by-step replay of the terminal session of a student for teachers
+- Moodle app support
