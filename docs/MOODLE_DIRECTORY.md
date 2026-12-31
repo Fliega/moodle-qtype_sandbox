@@ -1,4 +1,4 @@
-# Listing for the Moodle plugins directory
+# Listing for the Moodle Marketplace
 
 ## Name
 
@@ -6,68 +6,37 @@ SQL and terminal sandbox: database and Linux question type
 
 ## Short summary
 
-Beta question type for SQL and Linux command line exercises in the Moodle quiz, 4.5 to 5.3. Students practise in the browser; the server runs the query or commands again and marks them, without a separate code execution server.
+SQL and Linux command line questions for the Moodle quiz. Students write queries or shell commands in the browser; the server runs them again on hidden data and marks them. No Docker host or code server needed. For Moodle 4.5 to 5.3.
 
 ## Description
 
-### The problem
+`Question type` `question/type/sandbox`
 
-Whether a student can write a JOIN shows when the query runs. The same is true of a pipeline with grep and awk. Many schools and universities cannot offer such tasks in a quiz, because running code usually means setting up and securing another machine. Marking queries by reading them takes hours, and small differences in style make it unfair.
+Students write SQL queries or Linux commands in the quiz, and Moodle runs and marks them. Both work in the browser, so you need no other plugin and no extra server.
 
-### Four types of exercises
+**Highlights**
 
-- SQL, write a query: the result table is marked
-- SQL, change data or schema: the final state of the database is marked
-- Terminal, investigate and extract: the output of the commands is marked
-- Terminal, fix the system: the resulting files, permissions and owners are marked
+- **SQL editor**: with tables to look at, results below and query plans
+- **Hidden data**: the answer runs again on data students have never seen
+- **Terminal**: search log files with grep and awk, or repair wrong permissions
+- **Safe for the server**: the terminal is imitated, and no command reaches the operating system
+- **Helpful review**: own result beside the expected one, with a hint
+- **Rules**: for example no SELECT *, with a small deduction
+- **Quick to write**: import a table from CSV and test your solution before saving
+- **Random values**: neighbours work on different data
 
-Suitable courses are databases, data analysis, system administration, and security classes in which students read log files.
+*Limits: The database is SQLite, so nothing that exists only in MySQL, PostgreSQL or Oracle. SQL marking needs a PHP extension for SQLite on the server. Not available in the Moodle app. Not yet tried in Safari.*
 
-### What students work with
+## Pictures
 
-For SQL there is an editor with completion, a table list, a results grid, a query plan and a history. For the command line there is a terminal with its own small file system and common tools such as grep, sed, awk, find, jq and chmod. Both run in the browser. The answer field also works without JavaScript.
+The first picture is the header drawing of the README as a still PNG. The others are screenshots of a running Moodle, in this order:
 
-### Automatic marking
-
-The browser result is never used for the mark. After submission, the server runs the answer on the visible dataset and on up to five hidden ones, for example an empty table, NULL values or a missing file. An answer that contains the expected values as constants does not pass those.
-
-You can also require or forbid certain constructs, such as a window function, SELECT * or rm -rf, and set a penalty for each. Marks are given in parts or as all or nothing, or the plugin suggests a mark and the teacher decides.
-
-If the server cannot run an answer because of a problem with the server or the question, the answer is not counted as wrong. It waits for manual grading.
-
-### What the server needs
-
-Terminal questions have no additional requirements. SQL questions need:
-
-- the PHP extension sqlite3 or pdo_sqlite
-- the path to the PHP command line program under Site administration > Server > System paths
-- permission for PHP to start a process (proc_open and related functions)
-
-With these, student SQL runs in a separate process that is stopped after a time limit, five seconds by default. Without them, SQL answers wait for manual grading.
-
-### Set up and check
-
-1. Install the plugin under Site administration > Plugins > Install plugins.
-2. Open Plugins > Question types > SQL and terminal sandbox and read the readiness list at the top.
-3. In a question bank, create a question, enter the data and your own solution, or import a table from a CSV file.
-4. Choose Test seeds and reference solution to see the results before saving.
-
-Random variables can give each student different data in the same question.
-
-### Security
-
-Student SQL runs in a temporary in-memory database and has no access to the Moodle database. Statements that would open files or load extensions are refused. Shell commands are emulated and never reach the operating system. An administrator can allow SQL to run inside the web request, but this is not recommended, because a slow query cannot be stopped reliably there.
-
-### Personal data and permissions
-
-Student answers are part of the quiz attempt and are handled by the privacy functions of Moodle. The plugin adds only the last settings of each question author, which its Privacy API provider exports. No data goes to external services. The usual question bank permissions decide who can write questions; there are no new ones.
-
-### What it does not do
-
-- The database language is SQLite. Functions that exist only in MySQL, PostgreSQL or Oracle are not available.
-- The terminal imitates a shell. It has no network, no running processes and no package manager.
-- If a terminal question asks for a value and not for a command, only the visible dataset is checked.
-- The Moodle app is not supported.
+1. SQL and terminal sandbox, a Moodle question type. In the browser, a query that counts orders per customer looks right. On the server it passes the data the student saw and one hidden dataset, and fails for a customer without orders: 1 instead of 0.
+2. An SQL question in a quiz. The student has written a query that counts the orders of each customer, and the result with four customers is shown below the editor.
+3. The feedback after submitting. The visible dataset passed, the hidden one failed: for a customer without orders the query shows 1, but the expected result is 0. Both tables stand side by side.
+4. A Linux question. The student looks for the address with the most failed logins in a log file. The command is in the answer box, and the terminal below shows its output: 23 attempts from one address.
+5. A question about file permissions. In the terminal, the student lists the files, changes the key with chmod 600 and lists them again. The command is also in the answer box.
+6. The editing form for teachers with a hidden dataset. One SQL line adds a customer without orders, with a hint and a weight. A button tests the datasets and the reference solution.
 
 ## Tags
 
