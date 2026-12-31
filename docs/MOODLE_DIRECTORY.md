@@ -10,7 +10,7 @@ SQL and Linux command line questions for the Moodle quiz. Students write queries
 
 ## Description
 
-`Question type` `question/type/sandbox`
+`Question type [question/type/sandbox]`
 
 Students write SQL queries or Linux commands in the quiz, and Moodle runs and marks them. Both work in the browser, so you need no other plugin and no extra server.
 
