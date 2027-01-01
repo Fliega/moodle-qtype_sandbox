@@ -17,7 +17,7 @@
  * POSIX regular expressions (BRE and ERE) translated into a pattern both PCRE and JavaScript understand.
  *
  * @module     qtype_sandbox/shell/regex
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 

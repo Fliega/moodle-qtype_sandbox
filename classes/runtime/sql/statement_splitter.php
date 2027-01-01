@@ -24,7 +24,7 @@ namespace qtype_sandbox\runtime\sql;
  * Strings, quoted identifiers and comments may contain semicolons, and the body of a trigger contains whole statements.
  *
  * @package    qtype_sandbox
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

@@ -17,7 +17,7 @@
  * Tools of the question form: try the reference solution on all datasets, import CSV, and build files of a seed.
  *
  * @module     qtype_sandbox/author_sandbox
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
@@ -167,7 +167,8 @@ class AuthorTools {
             parts.push(html);
             target.replaceChildren(...parts);
         } catch (e) {
-            target.replaceChildren(element('div', 'alert alert-danger', this.str.uicheckfailed.replace('{$a}', e.message ?? '')));
+            const message = this.str.uicheckfailed.replace('{$a}', () => e.message ?? '');
+            target.replaceChildren(element('div', 'alert alert-danger', message));
             // The message next to the button is enough when only the session has ended.
             if (e.errorcode !== 'servicerequireslogin') {
                 Notification.exception(e);
@@ -200,7 +201,7 @@ class AuthorTools {
         const upload = this.uploadButton(this.str.uiuploadseed, '.sql,.csv,.tsv,.txt,text/csv,application/sql',
             (name, text) => {
                 append(textarea, seedFromUpload(name, text));
-                this.notify(bar, this.str.uiuploaded.replace('{$a}', name));
+                this.notify(bar, this.str.uiuploaded.replace('{$a}', () => name));
             }, bar);
         const update = () => {
             csv.hidden = !this.issql();
@@ -241,7 +242,7 @@ class AuthorTools {
                 return;
             }
             if (chosen.size > MAX_UPLOAD) {
-                this.notify(near, this.str.uifiletoolarge.replace('{$a}', chosen.name), true);
+                this.notify(near, this.str.uifiletoolarge.replace('{$a}', () => chosen.name), true);
                 return;
             }
             const pending = new Pending('qtype_sandbox/upload');

@@ -59,6 +59,7 @@ The right and partly right answers are in `tests/real/sample_data.php`.
 | Unit tests | `vendor/bin/phpunit --testsuite qtype_sandbox_testsuite` | no failures, no deprecations |
 | One test | `vendor/bin/phpunit --filter test_memory_of_large_texts` | no failures |
 | Browser tests | `php admin/tool/behat/cli/run.php --tags=@qtype_sandbox` | all scenarios pass |
+| JavaScript tests, in the folder of the plugin, Node.js 22.15 or later | `node --test 'tests/js/*.test.mjs'` | `fail 0` |
 | Browser shell | `node --import ./tests/js/register.mjs tests/js/shell_conformance.mjs` in the plugin | all commands pass |
 | Editor, seeds, SQL guard | the same with `editor_tools.mjs`, `shell_seed.mjs` and `sql_guard.mjs` | all checks pass |
 | Style | `moodle-plugin-ci phpcs --max-warnings 0 question/type/sandbox` | no output |
@@ -100,6 +101,14 @@ Cases marked (automatic) are also covered by one of these tests. Try them by han
 - [ ] TP-83 Set the browser to a slow network, open the preview, click into the editor and type `SELECT na` at once. The
   list with `name` opens by itself when the tables have arrived. Do it again and press Escape, click into the text or
   paste something before that: no list opens. (automatic)
+- [ ] TP-28 `SELECT 123456789012345678 AS id`: all 18 digits are in the result, and a click on the column sorts such numbers
+  by their value. (automatic)
+- [ ] TP-29 SQL 4: `INSERT` one row, then `CREATE INDEX i ON customers (name)`. The second statement does not report the row
+  of the first one. (automatic)
+- [ ] TP-12 Block `sql_worker.js` or the SQLite file in the browser tools, reload, press *Run*. A message says that the
+  database could not be loaded. Allow the file and press *Run* again: it works without *Reset*. (automatic)
+- [ ] TP-13 SQL 4: delete a row, then run a recursive query without an end. The message of the time limit adds that the data
+  is as it was at the start, and a `SELECT` shows all rows. (automatic)
 - [ ] TP-27 Press *Run* in every question of a page with 12 questions. Each has its own data and result.
 
 ## Terminal, as a student
@@ -130,6 +139,10 @@ Cases marked (automatic) are also covered by one of these tests. Try them by han
 
 ## Hidden data and refused access
 
+- [ ] TP-55 Answer SQL 1, go to the next page, come back, delete the answer, next page, submit. The response history lists
+  every step without a placeholder such as `{$a}`. (automatic)
+- [ ] TP-56 Put SQL 1 and Terminal 1 on one page, answer both, next page, back. Each has its own answer, schema and files.
+  (automatic)
 - [ ] TP-50 Review SQL 1 as a student with a wrong answer: the hidden datasets show name and hint, but neither data nor
   results. The page source does not contain them.
 - [ ] TP-51 During an attempt, the page source contains no reference solution and no hidden seed.
@@ -151,6 +164,12 @@ Cases marked (automatic) are also covered by one of these tests. Try them by han
 - [ ] TP-65 Checks of an SQL seed: `SELECT count(*) -- rows` on one line and `FROM t;` on the next. The check works.
   (automatic)
 - [ ] TP-66 Add a file with owner `root;rm` to a terminal seed. The owner is refused. (automatic)
+- [ ] TP-68 Terminal question with the comparison "exact" and an expected output that ends with a line break: export, import,
+  preview with the reference solution. It is still right. (automatic)
+- [ ] TP-69 Put a control character (`printf 'a\001b'` copied from a terminal) into a seed file, export and import. The
+  import works. (automatic)
+- [ ] TP-84 Edit an exported XML file: a list instead of a path in the checks, `1e999` as the weight of a dataset. The import
+  gives a question or a message, never an error page. (automatic)
 - [ ] TP-67 Save every question without a change and compare the XML export before and after. No difference.
 
 ## Reports, regrading and copies, as a teacher

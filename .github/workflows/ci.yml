@@ -183,10 +183,28 @@ jobs:
         if: ${{ cancelled() }}
         run: exit 1
 
+  javascript:
+    name: JavaScript tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+
+      - name: JavaScript tests
+        run: node --test 'tests/js/*.test.mjs'
+
   ci-result:
     name: ci-result
     if: always()
-    needs: [matrix, test]
+    needs: [matrix, test, javascript]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -194,8 +212,9 @@ jobs:
         env:
           MATRIX: ${{ needs.matrix.result }}
           RESULT: ${{ needs.test.result }}
+          JAVASCRIPT: ${{ needs.javascript.result }}
         run: |
-          if [ "$MATRIX" != "success" ] || [ "$RESULT" != "success" ]; then
-            echo "CI result: matrix=$MATRIX test=$RESULT" >&2
+          if [ "$MATRIX" != "success" ] || [ "$RESULT" != "success" ] || [ "$JAVASCRIPT" != "success" ]; then
+            echo "CI result: matrix=$MATRIX test=$RESULT javascript=$JAVASCRIPT" >&2
             exit 1
           fi

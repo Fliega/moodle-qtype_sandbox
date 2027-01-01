@@ -17,7 +17,7 @@
  * JSON input, output and ordering for jq.
  *
  * @module     qtype_sandbox/shell/jq_json
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 

@@ -35,7 +35,7 @@ require_once($CFG->dirroot . '/question/type/sandbox/questiontype.php');
  * Tests for questions during an attempt.
  *
  * @package    qtype_sandbox
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \qtype_sandbox_question
@@ -187,6 +187,21 @@ final class question_test extends \advanced_testcase {
         $this->assertSame([null, null], $question->get_num_parts_right([]));
         $value = $this->create_question('read', ['cliresponse' => 'value']);
         $this->assertSame(['answer' => '2'], $value->get_correct_response());
+    }
+
+    /**
+     * The history names a deleted answer without the placeholder of its text.
+     */
+    public function test_history_of_a_deleted_answer(): void {
+        $quba = self::start($this->create_question('read'), 'deferredfeedback');
+        foreach (['ls', ''] as $answer) {
+            $quba->process_action(1, ['answer' => $answer]);
+        }
+        $qa = $quba->get_question_attempt(1);
+        $history = array_map(fn(int $i): string => $qa->summarise_action($qa->get_step($i)), range(1, $qa->get_num_steps() - 1));
+        $this->assertSame([get_string('saved', 'question', 'ls'), get_string('saved', 'question', '')], $history);
+        $quba->finish_all_questions();
+        $this->assertSame(\question_state::$gaveup, $quba->get_question_state(1));
     }
 
     /**

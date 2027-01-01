@@ -26,7 +26,7 @@ namespace qtype_sandbox\local;
  * The parsed form is stored as JSON in qtype_sandbox_datasets.assertionsjson.
  *
  * @package    qtype_sandbox
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -237,8 +237,10 @@ final class assertions {
         if (!is_array($items)) {
             return [];
         }
+        // An edited import file can hold anything here.
         return array_values(array_filter($items, fn($item): bool => is_array($item) && isset($item['type'])
-            && ($item['type'] === 'query' ? isset($item['sql']) : isset($item['path']))));
+            && ($item['type'] === 'query' ? isset($item['sql']) : isset($item['path']))
+            && array_filter($item, is_string(...)) === $item));
     }
 
     /**

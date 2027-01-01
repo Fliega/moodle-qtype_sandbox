@@ -17,7 +17,7 @@
  * One running utility: its arguments, input, output chunks and exit status.
  *
  * @module     qtype_sandbox/shell/command
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 

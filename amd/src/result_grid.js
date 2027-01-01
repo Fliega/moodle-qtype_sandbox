@@ -17,7 +17,7 @@
  * Result grids of the SQL workbench: sortable columns and a row count badge.
  *
  * @module     qtype_sandbox/result_grid
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
@@ -52,7 +52,7 @@ const number = (value) => {
     if (typeof value === 'object') {
         return value.infinity === '+' ? Infinity : -Infinity;
     }
-    return Number(value);
+    return value;
 };
 
 const order = (x, y) => (x < y ? -1 : Number(x > y));
@@ -102,7 +102,7 @@ const cell = (value) => {
         td.className = 'qsb-number';
         td.textContent = value.infinity === '+' ? 'Inf' : '-Inf';
     } else {
-        td.className = typeof value === 'number' ? 'qsb-number' : '';
+        td.className = ['number', 'bigint'].includes(typeof value) ? 'qsb-number' : '';
         td.textContent = String(value);
     }
     return td;
@@ -144,7 +144,7 @@ export const grid = (columns, rows, str, badge = true) => {
         th.setAttribute('aria-sort', 'none');
         const sort = element('button', 'qsb-sort', name);
         sort.type = 'button';
-        sort.title = str.uisortby.replace('{$a}', name);
+        sort.title = str.uisortby.replace('{$a}', () => name);
         sort.addEventListener('click', () => {
             const direction = NEXT[th.getAttribute('aria-sort')] ?? 'ascending';
             headings.forEach((other) => other.setAttribute('aria-sort', 'none'));

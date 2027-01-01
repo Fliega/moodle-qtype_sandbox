@@ -79,7 +79,7 @@ use qtype_sandbox\runtime\shell\utilities;
  * Compares the emulated shell with output recorded from bash, the GNU tools and jq.
  *
  * @package    qtype_sandbox
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \qtype_sandbox\runtime\shell\arithmetic
