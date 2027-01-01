@@ -1,3 +1,9 @@
+/**
+ * @package    qtype_sandbox
+ * @copyright  2026 Fliega {@link http://fliega.com}
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+
 /* Workbench, test report and authoring form of the SQL and terminal sandbox question type. */
 pre.qsb-code,
 textarea.qsb-code,

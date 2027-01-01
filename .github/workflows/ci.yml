@@ -6,6 +6,11 @@ on:
   pull_request:
     types: [opened, synchronize, reopened]
   workflow_dispatch:
+    inputs:
+      all_versions:
+        description: Test every supported Moodle version, also while the repository is private
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -25,14 +30,14 @@ jobs:
       - name: Pick test matrix
         id: pick
         env:
-          EVENT: ${{ github.event_name }}
           PRIVATE: ${{ github.event.repository.private }}
+          ALL_VERSIONS: ${{ inputs.all_versions }}
         run: |
-          # Pull requests on private repositories run one fast job to save Actions minutes.
-          # Pushes to main, manual runs and public repositories run the full matrix.
+          # Private repositories run one job on the latest stable Moodle to save Actions minutes.
+          # Public repositories, and manual runs that ask for it, test every Moodle version the plugin supports.
           # The main branch (next major release) is experimental and never blocks a merge.
-          if [ "$EVENT" = "pull_request" ] && [ "$PRIVATE" = "true" ]; then
-            include='[{"php":"8.3","moodle-branch":"MOODLE_503_STABLE","database":"mariadb"}]'
+          if [ "$PRIVATE" = "true" ] && [ "$ALL_VERSIONS" != "true" ]; then
+            include='[{"php": "8.4", "moodle-branch": "MOODLE_503_STABLE", "database": "pgsql"}]'
           else
             include='[
               {"php": "8.1", "moodle-branch": "MOODLE_405_STABLE", "database": "pgsql"},

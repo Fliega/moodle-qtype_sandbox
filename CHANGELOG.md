@@ -2,6 +2,10 @@
 
 All notable changes to the SQL and terminal sandbox question type are listed here.
 
+## 1.0.2
+
+- Every template and stylesheet names its copyright holder and licence, as Moodle asks for. Nothing changes in use.
+
 ## 1.0.1
 
 - Terminal questions with the comparison "exact": after an export and import, the line break at the end of the expected
