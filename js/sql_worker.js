@@ -19,7 +19,7 @@
  * Messages are {id, action, ...}; every answer is {id, ok, result} or {id, ok: false, error}. The page checks each
  * statement with the same static guard as the server before it is sent here, and ends the worker on a timeout.
  *
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
@@ -31,12 +31,16 @@ let ready = null;
 
 const base = new URL('../thirdparty/sqljs/', self.location.href).href;
 
-const load = () => {
-    if (ready === null) {
-        importScripts(base + 'sql-wasm.js');
-        ready = initSqlJs({locateFile: (file) => base + file});
+const load = async() => {
+    try {
+        if (ready === null) {
+            importScripts(base + 'sql-wasm.js');
+            ready = initSqlJs({locateFile: (file) => base + file});
+        }
+        return await ready;
+    } catch (e) {
+        throw Object.assign(new Error(String(e)), {unavailable: true});
     }
-    return ready;
 };
 
 const value = (cell) => {
@@ -46,11 +50,16 @@ const value = (cell) => {
     if (typeof cell === 'number' && !Number.isFinite(cell)) {
         return {infinity: cell > 0 ? '+' : '-'};
     }
+    if (typeof cell === 'bigint' && Number.isSafeInteger(Number(cell))) {
+        return Number(cell);
+    }
     return cell;
 };
 
+const totalChanges = () => db.exec('SELECT total_changes()')[0].values[0][0];
+
 const run = (sql, limit) => {
-    const results = [];
+    const before = totalChanges();
     const stmt = db.prepare(sql);
     try {
         const columns = stmt.getColumnNames();
@@ -61,13 +70,15 @@ const run = (sql, limit) => {
                 truncated = true;
                 break;
             }
-            rows.push(stmt.get().map(value));
+            // Large whole numbers would lose their last digits as a Number.
+            rows.push(stmt.get(null, {useBigInt: true}).map(value));
         }
-        results.push({columns, rows, truncated, changes: columns.length ? 0 : db.getRowsModified()});
+        // SQLite keeps the number of the last INSERT, UPDATE or DELETE, also after a CREATE or DROP.
+        const changes = columns.length || totalChanges() === before ? 0 : db.getRowsModified();
+        return {columns, rows, truncated, changes};
     } finally {
         stmt.free();
     }
-    return results[0];
 };
 
 const schema = (preview) => {
@@ -115,6 +126,7 @@ self.onmessage = async(event) => {
         const result = await actions[message.action](message);
         self.postMessage({id: message.id, ok: true, result});
     } catch (e) {
-        self.postMessage({id: message.id, ok: false, error: String(e && e.message ? e.message : e)});
+        self.postMessage({id: message.id, ok: false, error: String(e && e.message ? e.message : e),
+            unavailable: Boolean(e && e.unavailable)});
     }
 };

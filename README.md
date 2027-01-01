@@ -56,20 +56,21 @@ regular expression can freeze the page of the student; the server stops it at a 
 ## Quality
 
 <details>
-<summary>2,034 unit tests, and 1,612 shell commands compared with bash, the GNU tools and jq. Not tried on Safari or Windows servers.</summary>
+<summary>2,042 unit tests, and 1,612 shell commands compared with bash, the GNU tools and jq. Not tried on Safari or Windows servers.</summary>
 
 <br>
 
-| What | How much (version 1.0.0) |
+| What | How much (version 1.0.1) |
 |---|---|
-| Unit tests | 2,034 tests with 4,846 checks, Moodle 4.5 (PostgreSQL) and 5.3 (PostgreSQL, MariaDB) |
-| Browser tests | 18 scenarios with 255 steps, in Chrome and Firefox on 5.3, in Chrome on 4.5 |
+| Unit tests | 2,042 tests with 4,874 checks, Moodle 4.5 and 5.3, each with PostgreSQL and MariaDB |
+| Browser tests | 19 scenarios with 287 steps in Chrome on Moodle 4.5 and 5.3; in Firefox with version 1.0.0 |
+| JavaScript tests | 62 tests in Node.js 22 for the terminal, the SQL engine and the form of the author |
 | Emulator (beta5) | 1,612 commands compared with the real tools, in PHP and in JavaScript |
 | Trial (beta5) | 300 students, 12 questions, 7,200 marks compared with a separate calculation |
 | Load (beta5) | 60 students finish 12 questions at the same moment: all graded after 7 seconds |
 | Attacks (beta5) | 45 hostile SQL answers and more than 100 hostile terminal answers |
 
-The code of 1.0.0 is the same as in 1.0.0-beta5. Not tested: Safari, screen readers, Moodle on Windows servers, and more than 60
+The trials marked beta5 were not repeated with 1.0.1. Not tested: Safari, screen readers, Moodle on Windows servers, and more than 60
 students who finish at the same moment. Use the [test plan](docs/TEST_PLAN.md) for a trial on your own site.
 
 </details>

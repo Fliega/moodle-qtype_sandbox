@@ -2,6 +2,21 @@
 
 All notable changes to the SQL and terminal sandbox question type are listed here.
 
+## 1.0.1
+
+- Terminal questions with the comparison "exact": after an export and import, the line break at the end of the expected
+  output was missing, and right answers were marked wrong.
+- SQL results in the browser show whole numbers of more than 15 digits exactly. The last digits were wrong before.
+- `CREATE` and `DROP` no longer report the number of rows that an earlier statement changed.
+- If the SQL database could not be loaded in the browser, *Run* tries again. Before, every *Run* failed until *Reset* was
+  pressed. A server that does not answer is given up after two minutes.
+- When a statement runs into the time limit in a question that changes data, the message says that the data is back at the
+  start.
+- Messages and names with "$&" or "$$" are shown as they are.
+- Questions with control characters in a seed can be imported again after an export.
+- Files that were edited by hand no longer stop the import when a check holds a list instead of a path.
+- The response history names steps without an answer. Before, it showed "Saved: {$a}".
+
 ## 1.0.0
 
 Released on 2026-12-27. First stable version. The code is the same as in 1.0.0-beta5.

@@ -25,7 +25,7 @@ namespace qtype_sandbox\runtime\shell;
  * Array order is insertion order; rand() uses a fixed generator so the browser and the server agree.
  *
  * @package    qtype_sandbox
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

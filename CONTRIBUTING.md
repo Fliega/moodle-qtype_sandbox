@@ -25,7 +25,13 @@ required checks have to pass before a change is merged. The maintainer merges pu
 
 ## Running the tests
 
-From the Moodle root, after setting up
+The JavaScript tests need Node.js 22.15 or later and nothing else. They run in the folder of the plugin:
+
+```bash
+node --test 'tests/js/*.test.mjs'
+```
+
+The others run from the Moodle root, after setting up
 [PHPUnit](https://moodledev.io/general/development/tools/phpunit) and [Behat](https://moodledev.io/general/development/tools/behat):
 
 ```bash

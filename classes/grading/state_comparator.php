@@ -29,7 +29,7 @@ use qtype_sandbox\runtime\sql\statement_splitter;
  * Additional tables and files are ignored, because they are often leftovers of a correct way to the result.
  *
  * @package    qtype_sandbox
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

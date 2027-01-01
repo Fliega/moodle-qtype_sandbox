@@ -18,7 +18,7 @@
  * Question definition class for the SQL and terminal sandbox question type.
  *
  * @package    qtype_sandbox
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -38,7 +38,7 @@ use qtype_sandbox\local\variables;
  * A sandbox question as one student sees it: the values of its variables, and grading of answers.
  *
  * @package    qtype_sandbox
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -230,10 +230,13 @@ class qtype_sandbox_question extends question_graded_automatically {
      * Text of an answer for reports.
      *
      * @param array $response
-     * @return string|null
+     * @return string|null An empty text after the answer was deleted: the history shows its placeholder for null.
      */
     public function summarise_response(array $response) {
-        return $this->is_complete_response($response) ? (string)$response['answer'] : null;
+        if (!$this->is_complete_response($response)) {
+            return isset($response['answer']) ? '' : null;
+        }
+        return (string)$response['answer'];
     }
 
     /**

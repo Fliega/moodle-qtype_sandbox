@@ -25,7 +25,7 @@ namespace qtype_sandbox\local;
  * unknown keys or out-of-range values never reach the grader or the browser.
  *
  * @package    qtype_sandbox
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

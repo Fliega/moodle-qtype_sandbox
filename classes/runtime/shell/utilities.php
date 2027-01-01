@@ -22,7 +22,7 @@ namespace qtype_sandbox\runtime\shell;
  * Registry of the emulated utilities and the classes that implement them.
  *
  * @package    qtype_sandbox
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

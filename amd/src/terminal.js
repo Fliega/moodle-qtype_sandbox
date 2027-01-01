@@ -17,7 +17,7 @@
  * A terminal on top of a shell session: prompt, history, Tab completion, Ctrl+C and Ctrl+L.
  *
  * @module     qtype_sandbox/terminal
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 

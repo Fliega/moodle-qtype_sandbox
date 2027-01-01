@@ -33,7 +33,7 @@ use qtype_sandbox\runtime\sql\worker_process;
  * The time limit applies to all datasets of one run together.
  *
  * @package    qtype_sandbox
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

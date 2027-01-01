@@ -19,7 +19,7 @@
  * Kept free of Moodle modules, so the same code runs in the browser and in the Node checks of tests/js.
  *
  * @module     qtype_sandbox/seed_tools
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 

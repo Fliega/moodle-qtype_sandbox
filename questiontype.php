@@ -18,7 +18,7 @@
  * Question type class for the SQL and terminal sandbox question type.
  *
  * @package    qtype_sandbox
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -35,7 +35,7 @@ use qtype_sandbox\local\config;
  * Storage, import and export of sandbox questions: options, datasets and rules.
  *
  * @package    qtype_sandbox
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -455,7 +455,9 @@ class qtype_sandbox extends question_type {
             }
             $qo->datasetname[$i] = $format->getpath($dataset, ['#', 'name', 0, '#', 'text', 0, '#'], '', true);
             $qo->datasetseed[$i] = $format->getpath($dataset, ['#', 'seed', 0, '#', 'text', 0, '#'], '', true);
-            $qo->datasetexpected[$i] = $format->getpath($dataset, ['#', 'expected', 0, '#', 'text', 0, '#'], '', true);
+            // Not as a text, which would be trimmed: with the comparison "exact" the line break at the end counts.
+            $expected = $format->getpath($dataset, ['#', 'expected', 0, '#', 'text', 0, '#'], '');
+            $qo->datasetexpected[$i] = is_string($expected) ? $expected : '';
             $qo->datasetassertions[$i] = assertions::format(
                 $format->getpath($dataset, ['#', 'assertions', 0, '#', 'text', 0, '#'], '', true)
             );
@@ -495,32 +497,48 @@ class qtype_sandbox extends question_type {
         $out = '    <sandboxmode>' . s($options->sandboxmode) . "</sandboxmode>\n";
         $out .= '    <gradingmethod>' . s($options->gradingmethod) . "</gradingmethod>\n";
         foreach (self::OPTION_TEXT_FIELDS as $field) {
-            $out .= "    <{$field}>\n      " . $format->writetext((string)($options->$field ?? '')) . "    </{$field}>\n";
+            $out .= "    <{$field}>\n      " . self::write_text($format, (string)($options->$field ?? '')) . "    </{$field}>\n";
         }
         $out .= "    <comparisonconfig>\n      "
-            . $format->writetext(config::encode(config::comparison($options->comparisonconfig))) . "    </comparisonconfig>\n";
-        $out .= "    <uiconfig>\n      " . $format->writetext(config::encode(config::ui($options->uiconfig)))
+            . self::write_text($format, config::encode(config::comparison($options->comparisonconfig)))
+            . "    </comparisonconfig>\n";
+        $out .= "    <uiconfig>\n      " . self::write_text($format, config::encode(config::ui($options->uiconfig)))
             . "    </uiconfig>\n";
         foreach ($options->datasets as $dataset) {
             $out .= '    <dataset hidden="' . (int)$dataset->ishidden . '" extendsprimary="' . (int)$dataset->extendsprimary
                 . '" weight="' . (float)$dataset->weight . "\">\n";
-            $out .= "      <name>" . $format->writetext($dataset->name, 0) . "</name>\n";
-            $out .= "      <seed>\n        " . $format->writetext((string)$dataset->seedpayload) . "      </seed>\n";
-            $out .= "      <expected>\n        " . $format->writetext((string)($dataset->expectedoutput ?? ''))
+            $out .= "      <name>" . self::write_text($format, $dataset->name, 0) . "</name>\n";
+            $out .= "      <seed>\n        " . self::write_text($format, (string)$dataset->seedpayload) . "      </seed>\n";
+            $out .= "      <expected>\n        " . self::write_text($format, (string)($dataset->expectedoutput ?? ''))
                 . "      </expected>\n";
-            $out .= "      <assertions>\n        " . $format->writetext((string)($dataset->assertionsjson ?? ''))
+            $out .= "      <assertions>\n        " . self::write_text($format, (string)($dataset->assertionsjson ?? ''))
                 . "      </assertions>\n";
-            $out .= "      <hint>\n        " . $format->writetext((string)($dataset->hint ?? '')) . "      </hint>\n";
+            $out .= "      <hint>\n        " . self::write_text($format, (string)($dataset->hint ?? '')) . "      </hint>\n";
             $out .= "    </dataset>\n";
         }
         foreach ($options->rules as $rule) {
             $out .= '    <rule type="' . s($rule->ruletype) . '" isregex="' . (int)$rule->isregex . '" penalty="'
                 . (float)$rule->penalty . "\">\n";
-            $out .= "      <pattern>\n        " . $format->writetext((string)$rule->pattern) . "      </pattern>\n";
-            $out .= "      <feedback>\n        " . $format->writetext((string)($rule->feedback ?? '')) . "      </feedback>\n";
+            $out .= "      <pattern>\n        " . self::write_text($format, (string)$rule->pattern)
+                . "      </pattern>\n";
+            $out .= "      <feedback>\n        " . self::write_text($format, (string)($rule->feedback ?? ''))
+                . "      </feedback>\n";
             $out .= "    </rule>\n";
         }
         $out .= $format->write_combined_feedback($options, $question->id, $question->contextid);
         return $out;
+    }
+
+    /**
+     * Write a text without the characters that XML cannot hold, such as the bell or colours of a terminal. A file that
+     * contains one of them could not be imported at all.
+     *
+     * @param qformat_xml $format
+     * @param string $text
+     * @param int $indent
+     * @return string
+     */
+    private static function write_text(qformat_xml $format, string $text, int $indent = 0): string {
+        return $format->writetext(preg_replace('/[\x00-\x08\x0B\x0C\x0E-\x1F]/', '', $text), $indent);
     }
 }

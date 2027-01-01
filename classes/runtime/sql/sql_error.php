@@ -22,7 +22,7 @@ namespace qtype_sandbox\runtime\sql;
  * Raised when an SQL run cannot continue. Carries machine-readable codes, because the worker process has no language strings.
  *
  * @package    qtype_sandbox
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

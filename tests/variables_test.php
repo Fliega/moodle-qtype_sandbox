@@ -27,7 +27,7 @@ use qtype_sandbox\local\variables;
  * Tests for the variables of a question and the regular expressions of authors.
  *
  * @package    qtype_sandbox
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \qtype_sandbox\local\variables

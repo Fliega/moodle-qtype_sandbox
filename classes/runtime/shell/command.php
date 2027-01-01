@@ -22,7 +22,7 @@ namespace qtype_sandbox\runtime\shell;
  * One running utility: its arguments, input, output chunks and exit status.
  *
  * @package    qtype_sandbox
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

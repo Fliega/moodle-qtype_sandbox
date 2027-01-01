@@ -18,7 +18,7 @@
  * English language strings for the SQL and terminal sandbox question type.
  *
  * @package    qtype_sandbox
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -342,6 +342,7 @@ $string['uirunanswer'] = 'Run answer';
 $string['uiscratch'] = 'Try queries here';
 $string['uiseedinvalid'] = 'The seed is not a JSON object, so the file cannot be added.';
 $string['uisortby'] = 'Sort by {$a}';
+$string['uistartagain'] = 'The data here is as it was at the start.';
 $string['uistatementran'] = 'Statement {$a} ran.';
 $string['uitablename'] = 'Table name';
 $string['uiterminal'] = 'Terminal';

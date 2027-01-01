@@ -26,7 +26,7 @@ use qtype_sandbox\runtime\sql\sqlite_runner;
  * Students see the visible dataset next to their editor, authors see what a seed or their solution produced.
  *
  * @package    qtype_sandbox
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

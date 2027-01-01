@@ -17,7 +17,7 @@
  * C-style number and printf formatting shared by printf, awk and the comparators.
  *
  * @module     qtype_sandbox/shell/format
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 

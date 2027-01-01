@@ -28,7 +28,7 @@ use qtype_sandbox\runtime\sql\sqlite_runner;
  * Results are cached, because the question engine asks for the same grade several times during an attempt and its review.
  *
  * @package    qtype_sandbox
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

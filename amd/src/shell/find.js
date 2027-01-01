@@ -17,7 +17,7 @@
  * The find utility: tests, operators and the actions print, printf, delete, exec and prune.
  *
  * @module     qtype_sandbox/shell/find
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 

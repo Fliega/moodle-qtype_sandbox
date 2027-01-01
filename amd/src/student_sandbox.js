@@ -17,7 +17,7 @@
  * The workbench of a question: runs the answer in the browser sandbox and shows results, plans and files.
  *
  * @module     qtype_sandbox/student_sandbox
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
@@ -33,7 +33,7 @@ const MAX_HISTORY = 20;
 const KEYS = ['uirun', 'uireset', 'uiplan', 'uiresults', 'uimessages', 'uihistory', 'uihistoryempty', 'uiuse', 'uirowschanged',
     'uirowstruncated', 'uinorows', 'uistatementran', 'uiloading', 'uiunavailable', 'uiterminal', 'uiterminalinput',
     'uirunanswer', 'uiaddtoanswer', 'uiscratch', 'uinoplan', 'uiready', 'uifiles', 'uirowcount', 'uirowone', 'uisortby',
-    'uiduration', 'runtimeout', 'runempty',
+    'uiduration', 'uistartagain', 'runtimeout', 'runempty',
     'runsqlite', 'runsqlitestatement', 'runstatement', 'runfunction', 'runreadonly', 'runrecursive'];
 
 const element = (tag, className = '', text = '') => {
@@ -194,18 +194,18 @@ class Workbench {
         }
         const detail = error.detail;
         switch (error.reason) {
-            case 'timeout': return str.runtimeout;
+            case 'timeout': return str.runtimeout + (this.config.mode === 'sql_dml' ? ' ' + str.uistartagain : '');
             case 'empty': return str.runempty;
             case 'unavailable': return str.uiunavailable;
             case 'readonly': return str.runreadonly;
             case 'recursive': return str.runrecursive;
-            case 'function': return str.runfunction.replace('{$a->detail}', detail);
-            case 'statement': return str.runstatement.replace('{$a->detail}', detail);
+            case 'function': return str.runfunction.replace('{$a->detail}', () => detail);
+            case 'statement': return str.runstatement.replace('{$a->detail}', () => detail);
         }
         if (error.statement) {
-            return str.runsqlitestatement.replace('{$a->statement}', error.statement).replace('{$a->detail}', detail);
+            return str.runsqlitestatement.replace('{$a->statement}', error.statement).replace('{$a->detail}', () => detail);
         }
-        return str.runsqlite.replace('{$a->detail}', detail);
+        return str.runsqlite.replace('{$a->detail}', () => detail);
     }
 
     async runSql(plan) {

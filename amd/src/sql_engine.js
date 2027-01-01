@@ -17,7 +17,7 @@
  * SQLite in a web worker, with the server's static guard and time limit.
  *
  * @module     qtype_sandbox/sql_engine
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
@@ -25,6 +25,9 @@ import Config from 'core/config';
 import {Blocked, Guard, isExplainable, split} from 'qtype_sandbox/sql_guard';
 
 const PREVIEW_ROWS = 5;
+
+/** Seconds to wait for the engine, about 1 MB, and the seed. */
+const LOAD_LIMIT = 120;
 
 /**
  * Error with the reason and detail of a language string, as the server reports it.
@@ -70,20 +73,32 @@ export class SqlEngine {
 
     start() {
         if (this.opened === null) {
-            this.worker = new Worker(this.url());
+            try {
+                this.worker = new Worker(this.url());
+            } catch {
+                return Promise.reject(new EngineError('unavailable'));
+            }
             this.worker.onmessage = (event) => {
-                const {id, ok, result, error} = event.data;
+                const {id, ok, result, error, unavailable} = event.data;
                 const handlers = this.pending.get(id);
                 if (handlers) {
                     this.pending.delete(id);
-                    handlers[ok ? 0 : 1](ok ? result : new EngineError('sqlite', error));
+                    clearTimeout(handlers[2]);
+                    handlers[ok ? 0 : 1](ok ? result : new EngineError(unavailable ? 'unavailable' : 'sqlite', error));
                 }
             };
             this.worker.onerror = (event) => {
                 event.preventDefault();
                 this.stop(new EngineError('unavailable'));
             };
-            this.opened = this.send({action: 'open', seed: this.config.seed || ''}, 0);
+            const worker = this.worker;
+            this.opened = this.send({action: 'open', seed: this.config.seed || ''}, LOAD_LIMIT, 'unavailable');
+            // Without this, each later run would get the same error, also when the server is back.
+            this.opened.catch((error) => {
+                if (this.worker === worker) {
+                    this.stop(error);
+                }
+            });
         }
         return this.opened;
     }
@@ -95,24 +110,19 @@ export class SqlEngine {
         this.worker = null;
         this.opened = null;
         for (const [, handlers] of this.pending) {
+            clearTimeout(handlers[2]);
             handlers[1](error);
         }
         this.pending.clear();
     }
 
-    send(message, timelimit) {
+    send(message, timelimit, reason = 'timeout') {
         const id = this.next++;
         return new Promise((resolve, reject) => {
-            this.pending.set(id, [resolve, reject]);
+            // A runaway query cannot be interrupted, so the database starts again from the seed.
+            const timer = setTimeout(() => this.stop(new EngineError(reason)), timelimit * 1000);
+            this.pending.set(id, [resolve, reject, timer]);
             this.worker.postMessage({id, ...message});
-            if (timelimit > 0) {
-                setTimeout(() => {
-                    if (this.pending.has(id)) {
-                        // A runaway query cannot be interrupted, so the database starts again from the seed.
-                        this.stop(new EngineError('timeout'));
-                    }
-                }, timelimit * 1000);
-            }
         });
     }
 

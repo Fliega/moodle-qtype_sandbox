@@ -26,7 +26,7 @@ namespace qtype_sandbox\local;
  * differs is renamed (its data is kept as qtype_sandbox_old_<name>) and created again; missing tables are created.
  *
  * @package    qtype_sandbox
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
